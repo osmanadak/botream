@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task documentation · Botream Docs</title>
+<meta name="description" content="Every task has technical documentation: a technical description and developer notes that people write, and a technical summary that Botream generates from the task itself. You read it in the documentation window and download it as a PDF report for the next developer or for a manager who reviews the task.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation" aria-current="page">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Task documentation</h1>
+      <p>Every task has technical documentation: a <strong>technical description</strong> and <strong>developer notes</strong> that people write, and a <strong>technical summary</strong> that Botream generates from the task itself. You read it in the documentation window and download it as a PDF report for the next developer or for a manager who reviews the task.</p>
+<p>The summary is generated again every time you open the window or download the PDF, from the task as it is at that moment, so the document never falls behind the task. Nothing generated is stored.</p>
+<h2 id="open-the-documentation"><a class="anchor" href="#open-the-documentation" aria-hidden="true">#</a>Open the documentation</h2>
+<ul>
+<li>In the editor: the <strong>Documentation</strong> button (the page icon next to <strong>History</strong> and <strong>Compare</strong>).</li>
+<li>On the <strong>Tasks</strong> page: a task&#39;s <strong>⋯</strong> menu → <strong>Documentation</strong>, or <strong>Download PDF</strong> to get the report at once.</li>
+</ul>
+<p>The window shows the task name, its folder and version, and when the summary was generated, for example <em>Generated from version 4 on 12 Oct 2026 10:30</em>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Generated from</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Published version</strong></td>
+<td>The version schedules and runs use. The default on the <strong>Public</strong> list and in the editor&#39;s public view.</td>
+</tr>
+<tr>
+<td><strong>My local copy</strong></td>
+<td>Your pulled or cloned copy, with changes you have saved but not pushed. The default in your local workspace. Unsaved changes in the editor are not included: save first.</td>
+</tr>
+</tbody></table>
+</div><p>When you have a local copy of a published task, switch between the two at the top of the window.</p>
+<h2 id="written-parts"><a class="anchor" href="#written-parts" aria-hidden="true">#</a>Written parts</h2>
+<p>The <strong>technical description</strong> explains what the task is for, what it needs, what it does and what it produces. The <strong>developer notes</strong> hold what the next developer should know: fragile screens, test data, known issues, to-dos.</p>
+<ol>
+<li>Click <strong>Edit</strong> in the <strong>Written documentation</strong> card.</li>
+<li>Write in Markdown; the preview next to each field shows the result.</li>
+<li>Click <strong>Save</strong>.</li>
+</ol>
+<p>Markdown you can use:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>You get</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code># Heading</code>, <code>## Heading</code></td>
+<td>Headings</td>
+</tr>
+<tr>
+<td><code>- item</code> or <code>1. item</code> (indent two spaces to nest)</td>
+<td>Lists</td>
+</tr>
+<tr>
+<td><code>**bold**</code>, <code>*italic*</code></td>
+<td><strong>bold</strong>, <em>italic</em></td>
+</tr>
+<tr>
+<td><code>`code`</code> and lines between <code>```</code></td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>&gt; text</code></td>
+<td>A quote</td>
+</tr>
+</tbody></table>
+</div><p>Saving needs the <strong>Edit tasks</strong> permission (anyone who can open the task can read the documentation and download the PDF). It does not need a pull: the written parts belong to the task, not to a version. Botream remembers who saved them, when, and the task version that was current, and records the save in the audit log (<code>TASK_DOCUMENTATION_UPDATE</code>).</p>
+<blockquote class="callout note"><p><strong>Note:</strong> When the task is pushed again after the written parts were saved, the window warns <em>The task changed since this description was written (version 3 → 5)</em>. Check the text against the task and save it again; the generated summary is always current.</p>
+</blockquote>
+<h2 id="improve-with-ai"><a class="anchor" href="#improve-with-ai" aria-hidden="true">#</a>Improve with AI</h2>
+<p><strong>Improve with AI</strong> rewrites the written parts into a clean, well-structured document. Botream sends the generated summary and the texts in the editors (saved or not) to the AI model set up under <strong>Administration → Settings → AI</strong>, and gets back:</p>
+<ul>
+<li>a technical description with the headings Purpose, Inputs, Process steps (in plain language), Outputs, Error handling and Dependencies;</li>
+<li>tidied developer notes that keep every fact, warning and to-do.</li>
+</ul>
+<p>The result is shown next to the current text. Choose the language (English or Türkçe; the language of the app by default) and <strong>Try again</strong> if you want another version. <strong>Apply to the editors</strong> puts it into the editors without saving; change what you like and <strong>Save</strong>.</p>
+<p>Passwords, keys and connection strings are never sent: the summary names vaults, credentials and connections but never contains their secrets. Without an AI model the button is disabled and tells you who sets it up.</p>
+<h2 id="the-generated-summary"><a class="anchor" href="#the-generated-summary" aria-hidden="true">#</a>The generated summary</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Overview</strong></td>
+<td>The task&#39;s description, its top-level steps (<code>step</code> descriptions) and the comments at its start</td>
+</tr>
+<tr>
+<td><strong>Inputs and outputs</strong></td>
+<td><code>input</code> and <code>output</code> declarations with type, default and whether required</td>
+</tr>
+<tr>
+<td><strong>Variables</strong></td>
+<td>Every variable the task declares, its type and where it comes from</td>
+</tr>
+<tr>
+<td><strong>Process flow</strong></td>
+<td>The commands as an indented outline: steps, <code>if</code>/<code>elseif</code>/<code>else</code>, <code>switch</code>/<code>case</code>, loops, <code>retry</code>, <code>try</code>/<code>catch</code>/<code>finally</code>, <code>onerror</code>, with a one-line summary each; disabled commands are struck through</td>
+</tr>
+<tr>
+<td><strong>Dependencies</strong></td>
+<td>Applications and windows (window variables, <code>window --action:open/attach</code>, <code>run</code>, SAP connections), web addresses (<code>browser</code>, <code>restapi</code>), files and folders, databases (connection name, provider, server and database, never the connection string), e-mail accounts (server, vault and credential names), vaults and credentials (names only), called tasks (<code>runtask</code>, <code>stoptask</code>…), queues, human tasks and AI use</td>
+</tr>
+<tr>
+<td><strong>Schedules and triggers</strong></td>
+<td>What starts the task, whether active, the next run and where it runs</td>
+</tr>
+<tr>
+<td><strong>Error handling</strong></td>
+<td><code>onerror</code>, <code>try</code>/<code>catch</code> blocks, <code>retry</code> blocks, commands with <code>--onerror:continue</code>, <code>--retry</code> and <code>throw</code></td>
+</tr>
+<tr>
+<td><strong>Version history</strong></td>
+<td>Every pushed version with its author, date and note</td>
+</tr>
+<tr>
+<td><strong>Statistics</strong></td>
+<td>Number of commands, blocks, disabled commands, the deepest nesting, commands per category, and the success rate of the latest 100 runs</td>
+</tr>
+</tbody></table>
+</div><p>Values that look secret (a <code>set</code> of a variable named like <code>password</code> or <code>token</code>, <code>--password</code>, connection strings, request headers) are shown as <code>***</code>.</p>
+<h2 id="pdf-report"><a class="anchor" href="#pdf-report" aria-hidden="true">#</a>PDF report</h2>
+<p><strong>Download PDF</strong> creates the report on the server from the same data: a cover with the task name, folder, version and date, a table of contents, the written parts, then the generated sections with tables and the flow outline. Every page after the cover has page numbers and the footer <em>Botream · task · version N · generated date</em>.</p>
+<p>Click the button for the app&#39;s language, or open its menu to choose <strong>English</strong> or <strong>Türkçe</strong>. Section labels follow the chosen language; commands, parameters and names stay as they are. The font is embedded, so Turkish letters print correctly everywhere.</p>
+<p>The API is <code>GET /api/tasks/{id}/documentation.pdf?lang=en|tr&amp;source=published|local</code>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="versions"><span>Previous</span>Versions and workspaces</a>
+      <a class="next" href="ai"><span>Next</span>AI features</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#open-the-documentation">Open the documentation</a></li><li class="d2"><a href="#written-parts">Written parts</a></li><li class="d2"><a href="#improve-with-ai">Improve with AI</a></li><li class="d2"><a href="#the-generated-summary">The generated summary</a></li><li class="d2"><a href="#pdf-report">PDF report</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

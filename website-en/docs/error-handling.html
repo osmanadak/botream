@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error handling and retries · Botream Docs</title>
+<meta name="description" content="When a command fails, the run stops with an error unless your task handles it. Use try/catch/finally to react to errors, --retry to try flaky steps again, and throw to stop on purpose when the data breaks a rule of your process. A task error handler reports and cleans up when the whole task fails, and continue on error lets single commands fail without stopping the task.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling" aria-current="page">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Error handling and retries</h1>
+      <p>When a command fails, the run stops with an error unless your task handles it. Use <code>try</code>/<code>catch</code>/<code>finally</code> to react to errors, <code>--retry</code> to try flaky steps again, and <code>throw</code> to stop on purpose when the data breaks a rule of your process. A <a href="#task-error-handler">task error handler</a> reports and cleans up when the whole task fails, and <a href="#continue-on-error">continue on error</a> lets single commands fail without stopping the task.</p>
+<h2 id="try-catch-and-finally"><a class="anchor" href="#try-catch-and-finally" aria-hidden="true">#</a>try, catch and finally</h2>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+<span class="tok-cmd">try</span>
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--timeout:</span>20
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$err.CommandLine$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">finally</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
+<span class="tok-cmd">endtry</span></code></pre>
+<ul>
+<li>The <strong>try</strong> section runs first. When a command in it fails, the rest of the section is skipped.</li>
+<li>The <strong>catch</strong> section runs when a command in the try section failed. The error counts as handled: after the block, the task goes on with the next command.</li>
+<li>The <strong>finally</strong> section always runs at the end: after a successful try section, after catch, after an error no catch handled (which then goes on), and when <code>break</code> or <code>continue</code> leaves the block. Close browsers, workbooks and connections here.</li>
+<li>A try needs a catch, a finally or both, in that order.</li>
+<li>An error (or a <code>break</code>/<code>continue</code>) inside finally replaces whatever came before it. A cancelled run skips finally.</li>
+</ul>
+<p>In the editor, add the sections from the palette (under <strong>Try</strong>), from the <strong>+ Catch</strong> and <strong>+ Finally</strong> buttons on the block&#39;s end line, or from <strong>Sections</strong> in the properties panel.</p>
+<h3 id="the-error-variable"><a class="anchor" href="#the-error-variable" aria-hidden="true">#</a>The error variable</h3>
+<p><code>catch --error:err</code> puts the error into a record variable named <code>err</code> (choose any name; in the properties panel it is the <strong>Error</strong> field). There is no built-in error variable: a catch without <code>--error</code> handles the error without keeping its details.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>$err.Message$</code></td>
+<td>The error message</td>
+</tr>
+<tr>
+<td><code>$err.Type$</code></td>
+<td><code>Business</code> or <code>System</code> (see below)</td>
+</tr>
+<tr>
+<td><code>$err.CommandLine$</code></td>
+<td>Line number of the failing command, as shown in the editor</td>
+</tr>
+<tr>
+<td><code>$err.CommandType$</code></td>
+<td>The failing command, such as <code>capture</code> or <code>throw</code></td>
+</tr>
+<tr>
+<td><code>$err.Timestamp$</code></td>
+<td>When the error happened</td>
+</tr>
+</tbody></table>
+</div><p>Tasks written when every catch filled a built-in <code>$error$</code> keep working: when they are opened, each of their catch sections gets <code>--error:error</code>.</p>
+<p><code>catch</code> can also copy the message and the line into variables of your own:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
+    <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span>C:\In\orders.xlsx <span class="tok-param">--session:</span>orders
+<span class="tok-cmd">catch</span> <span class="tok-param">--errormessage:</span>problem <span class="tok-param">--errorline:</span>failedAt
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Line <span class="tok-var">$failedAt$</span>: <span class="tok-var">$problem$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">endtry</span></code></pre>
+<h2 id="business-and-system-errors"><a class="anchor" href="#business-and-system-errors" aria-hidden="true">#</a>Business and system errors</h2>
+<p>Botream distinguishes two kinds of errors:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What it means</th>
+<th>Examples</th>
+<th>Retried?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>System</strong></td>
+<td>The application, the network or the machine failed. Trying again may work.</td>
+<td>Element not found, timeout, file missing, connection refused</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><strong>Business</strong></td>
+<td>A rule of your process is broken. Trying again changes nothing.</td>
+<td>Invoice has no total, customer unknown, approval missing</td>
+<td>No</td>
+</tr>
+</tbody></table>
+</div><p>Every error a command raises is a system error. Errors you raise with <code>throw</code> are business errors unless you say otherwise. A called task&#39;s error keeps its type through <code>runtask</code>.</p>
+<p>The type decides what happens next:</p>
+<ul>
+<li><code>--retry</code> repeats only system errors.</li>
+<li>In <code>loop --type:queue</code>, a round that fails with a system error puts the work item back for another attempt (while the queue allows retries); a business error fails the item for good. See <a href="queues">Work queues</a>.</li>
+<li>The execution page shows a failed run as <strong>Business rule</strong> or <strong>System error</strong>.</li>
+</ul>
+<h3 id="handling-one-type-only"><a class="anchor" href="#handling-one-type-only" aria-hidden="true">#</a>Handling one type only</h3>
+<p><code>catch --errortype:business</code> (or <code>system</code>) handles only errors of that type. The other type passes on to an outer catch, after the finally sections in between have run.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.No$</span>
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err <span class="tok-param">--errortype:</span>business
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+<span class="tok-cmd">endtry</span></code></pre>
+<h2 id="raising-errors-with-throw"><a class="anchor" href="#raising-errors-with-throw" aria-hidden="true">#</a>Raising errors with throw</h2>
+<p><code>throw</code> stops the normal flow with an error of your own. The nearest catch handles it; without one, the run fails with your message.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &lt;= 0
+    <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$no$</span> has no total&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$response.StatusCode$</span> = 503
+    <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The booking service is unavailable&quot;</span> <span class="tok-param">--type:</span>system
+<span class="tok-cmd">endif</span></code></pre>
+<ul>
+<li><code>--type:business</code> is the default; use <code>--type:system</code> for technical failures you detect yourself, so that retries and queues treat them as such.</li>
+<li><code>--message</code> is required, except inside a catch section: there, <code>throw</code> without a message passes the caught error on to the next catch outside, keeping its message and type.</li>
+</ul>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
+    <span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>erp <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Orders SET Status='Booked' WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span>id=<span class="tok-var">$id$</span>
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+    <span class="tok-cmd">throw</span>
+<span class="tok-cmd">endtry</span></code></pre>
+<h2 id="retrying-a-command"><a class="anchor" href="#retrying-a-command" aria-hidden="true">#</a>Retrying a command</h2>
+<h3 id="passing-problems-are-tried-again-by-themselves"><a class="anchor" href="#passing-problems-are-tried-again-by-themselves" aria-hidden="true">#</a>Passing problems are tried again by themselves</h3>
+<p>Commands that work with screens and files (<code>capture</code>, <code>desktop</code>, <code>image</code>, <code>sap</code>, <code>mouse</code>, <code>sendkeys</code>, <code>browser</code>, <code>window</code>, <code>excel</code>, <code>csv</code>, <code>pdf</code>, <code>file</code>, <code>folder</code>, <code>zip</code>, <code>xml</code>, <code>json</code>) try once more, after 1.5 seconds, when they fail for a reason that passes by itself:</p>
+<ul>
+<li>the page was loading or re-rendering while it was used (the element came off the page for a moment);</li>
+<li>a loading overlay or spinner covered the element;</li>
+<li>another program had the file open;</li>
+<li>a desktop element was being rebuilt.</li>
+</ul>
+<p>The log says so (&quot;A passing problem: … Trying once more&quot;), and &quot;The second try worked&quot; when it did. Actions that must not happen twice, such as clicks, key presses, choices and uploads, are tried again only when the problem means they did not happen at all (the target was covered or gone). An element that is not found is not tried again: the command already waited its <code>--timeout</code> for it, and <a href="finding-elements">self-healing</a> handles elements that changed. <code>mail</code>, <code>restapi</code> and <code>database</code> are not tried again by themselves, because their request may have reached the other side; give them <code>--retry</code> when repeating is safe.</p>
+<p><code>--retry:0</code> turns the automatic try off for a command; any other <code>--retry</code> replaces it.</p>
+<h3 id="retry"><a class="anchor" href="#retry" aria-hidden="true">#</a>--retry</h3>
+<p>These commands accept <code>--retry</code> (number of extra attempts) and <code>--retryinterval</code> (seconds between attempts, default 1):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>capture</code></td>
+<td>A web element that appears late or a page that is slow</td>
+</tr>
+<tr>
+<td><code>desktop</code></td>
+<td>A desktop element that is not ready yet</td>
+</tr>
+<tr>
+<td><code>database</code></td>
+<td>A connection or query that fails now and then</td>
+</tr>
+<tr>
+<td><code>mail</code></td>
+<td>A mail server that refuses a connection</td>
+</tr>
+<tr>
+<td><code>restapi</code></td>
+<td>A service that times out or answers with an error</td>
+</tr>
+<tr>
+<td><code>ai</code></td>
+<td>An AI model that is busy</td>
+</tr>
+<tr>
+<td><code>document</code> (<code>extract</code>, <code>classify</code>, <code>ask</code>)</td>
+<td>The same, for document understanding</td>
+</tr>
+<tr>
+<td><code>file --action:wait</code></td>
+<td>A file that is still being written</td>
+</tr>
+<tr>
+<td><code>runtask</code></td>
+<td>A called task that fails for a technical reason</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-botream"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/bookings&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$booking$</span> <span class="tok-param">--output:</span>response <span class="tok-param">--retry:</span>3 <span class="tok-param">--retryinterval:</span>5
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#checkout&quot;</span> <span class="tok-param">--retry:</span>2 <span class="tok-param">--retryinterval:</span>2</code></pre>
+<p>Each failed attempt writes a warning to the log (&quot;Attempt 1 of 4 failed: … Retrying in 5s&quot;). When the last attempt fails too, the command fails with its error, which a catch can handle. Business errors are never retried.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Web and desktop commands already wait up to <code>--timeout</code> seconds (30 by default) for their element. Use <code>--retry</code> for failures that a later attempt can cure, not to make a short timeout longer.</p>
+</blockquote>
+<h2 id="retry-block"><a class="anchor" href="#retry-block" aria-hidden="true">#</a>Retrying a group of commands</h2>
+<p><code>--retry</code> repeats one command. When several commands belong together, such as signing in to a portal and opening a page, put them in a <strong>retry</strong> block (UiPath&#39;s Retry Scope): when any of them fails, the block waits and runs all of them again from the top.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>3 <span class="tok-param">--interval:</span>5
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
+    <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>element <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#dashboard&quot;</span> <span class="tok-param">--failontimeout:</span>true
+endretry</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--times</code></td>
+<td>3</td>
+<td>Attempts in all, the first one included</td>
+</tr>
+<tr>
+<td><code>--interval</code></td>
+<td>1</td>
+<td>Seconds to wait before the next attempt</td>
+</tr>
+<tr>
+<td><code>--until</code></td>
+<td>–</td>
+<td>A condition (written like <code>if --condition</code>) that must be true after the commands ran; while it is false the block tries again</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>10 <span class="tok-param">--interval:</span>30 <span class="tok-param">--until:</span><span class="tok-str">&quot;<span class="tok-var">$status$</span> = Ready&quot;</span>
+    <span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/jobs/<span class="tok-var">$jobId$</span>&quot;</span> <span class="tok-param">--output:</span>job
+    <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>status <span class="tok-param">--value:</span><span class="tok-var">$job.Json.status$</span>
+endretry</code></pre>
+<ul>
+<li>Each new attempt writes a warning to the log: &quot;Attempt 2 of 3 after: …&quot; with the error and its line.</li>
+<li>When the last attempt fails, the error goes on as usual: a <code>try</code> around the block catches it, otherwise the run fails. With <code>--until</code>, a condition that is still false after the last attempt fails the block (&quot;The retry condition was still false after 10 attempts&quot;).</li>
+<li>Business errors (<code>throw</code>) are not retried, nor errors after which the action may already have happened (a mail the server may have taken) — the error goes on at once.</li>
+<li><code>break</code> and <code>continue</code> inside the block leave it at once, as do <code>stoptask</code> and stopping the run.</li>
+<li>While debugging, the run stops only at the error of the last attempt; <em>Step into</em> goes into the block.</li>
+<li>The commands inside still use their own <code>--retry</code> (and the automatic second try) first.</li>
+</ul>
+<p>In the editor, add <strong>Retry</strong> from the palette (Error Handling), drop the commands into it and set the attempts in its properties. The retry block needs the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.</p>
+<h2 id="task-error-handler"><a class="anchor" href="#task-error-handler" aria-hidden="true">#</a>The task error handler</h2>
+<p>A production robot should never just stop: when something goes wrong, it should tell someone, mark the work item and close the application it was using. Instead of wrapping the whole task in a <code>try</code>, add one <strong>task error handler</strong> (UiPath&#39;s Global Exception Handler, Automation Anywhere&#39;s error handler). It runs only when an error that no <code>catch</code> handled is about to fail the task:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">onerror</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Failed at line <span class="tok-var">$err.CommandLine$</span> (<span class="tok-var">$err.CommandType$</span>): <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+    <span class="tok-cmd">screenshot</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Botream\Errors\<span class="tok-var">$System.ExecutionId$</span>.png&quot;</span> <span class="tok-param">--onerror:</span>continue
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span>smtp.company.com <span class="tok-param">--port:</span>587 <span class="tok-param">--from:</span>robot@company.com <span class="tok-param">--to:</span>support@company.com <span class="tok-param">--subject:</span><span class="tok-str">&quot;Robot failed: <span class="tok-var">$System.TaskName$</span>&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span> <span class="tok-param">--onerror:</span>continue
+    <span class="tok-cmd">window</span> <span class="tok-param">--action:</span>close <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--onerror:</span>continue
+endonerror</code></pre>
+<ul>
+<li>Put it at the end of the task, on the main level. A task has one handler; it never runs in the normal flow.</li>
+<li><code>--error</code> names the record variable that receives the error (default <code>error</code>), with the same fields as in a catch: <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code>, <code>$err.Timestamp$</code>.</li>
+<li><code>--then</code> says how the run ends after the handler: <code>fail</code> (the default) — the run fails with the original error, as it would without a handler; <code>complete</code> — the error counts as handled and the run ends as <strong>Completed</strong>, with a warning in the log. Use <code>complete</code> only for tasks that must report &quot;handled&quot;, e.g. when the handler already put the work back.</li>
+<li>The screenshot and the variables of the failed run are taken <strong>before</strong> the handler runs, so the execution page shows the screen as it was at the failure, not after the handler closed the application. Browsers and sessions are still open while the handler runs.</li>
+<li>An error inside the handler is written to the log and the run fails with the original error; the handler never runs a second time. Give its commands <code>--onerror:continue</code> (see below), so that one failing clean-up step does not skip the others.</li>
+<li>It does <strong>not</strong> run for errors a <code>catch</code> handles, for the failed rounds of <code>loop --type:queue</code> (the loop handles those itself), for <code>stoptask</code>, or when the run is stopped or cancelled (from the web app, the tray app or because the agent shuts down). A command that times out (<code>--timeout</code>, <code>wait --failontimeout:true</code>) fails like any other command, so the handler does run.</li>
+<li><strong>Called tasks</strong> (<code>runtask</code>): every task&#39;s own handler handles its own errors. Afterwards the error goes on to the calling task as usual (a catch there, or the caller&#39;s handler, handles it) — unless the called task&#39;s handler says <code>--then:complete</code>; then the called task returns normally.</li>
+<li><strong>Work queues</strong>: when a run ends, the server puts the item it was processing back into the queue (or fails it when it is out of retries). To fail it for good with a reason, add <code>queue --action:fail --item:$item$ --reason:$err.Message$</code> to the handler.</li>
+<li><strong>Debugging</strong>: with <em>Stop at errors no catch handles</em> on, the debug run first stops at the command that failed; <strong>Continue</strong> then runs the handler, where breakpoints work as usual.</li>
+</ul>
+<p>In the editor, add <strong>Task error handler</strong> from the palette (Error Handling) or with Ctrl+K: it always goes to the end of the task, wherever you drop it, and its card is tinted red with the marker <em>Only when the task fails</em>. Its properties are <strong>Error</strong> and <strong>Then</strong>.</p>
+<h2 id="continue-on-error"><a class="anchor" href="#continue-on-error" aria-hidden="true">#</a>Continuing after a failed command</h2>
+<p>Some commands may fail without harm: deleting a temporary file that is not there, closing a window that is already closed, sending a notification. Instead of a try block around each of them, set <strong>On error</strong> to <strong>Continue with the next command</strong> in the command&#39;s optional settings (<code>--onerror:continue</code>):</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">file</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Temp\export.csv&quot;</span> <span class="tok-param">--onerror:</span>continue <span class="tok-param">--errorto:</span>deleteError
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$deleteError$</span> != null&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Could not delete the export: <span class="tok-var">$deleteError.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+<span class="tok-cmd">endif</span></code></pre>
+<ul>
+<li>The command&#39;s own retries (<code>--retry</code>, and the automatic second try) happen first. When it still fails, the log gets a warning (&quot;Line 1 (file) failed and the task goes on (--onerror:continue): …&quot;) and the task goes on with the next command.</li>
+<li><code>--errorto</code> (<strong>Save the error to</strong>) keeps the error as a record, with the fields of a catch&#39;s error variable. When the command went through, the variable is empty (<code>null</code>), so in a loop you never see the error of an earlier round.</li>
+<li><strong>Stop the task</strong> (<code>--onerror:stop</code>) is the default: a failure stops the task unless a catch or the task error handler handles it.</li>
+<li>It is available on every command except blocks (if, loop, try, switch, retry, step and the task error handler) and <code>comment</code>, <code>input</code>, <code>output</code>, <code>break</code>, <code>continue</code> and <code>throw</code>. For a group of commands, use a <code>try</code> block.</li>
+<li>An error the command continues after is handled: the debugger does not stop at it and the task error handler does not run.</li>
+<li>In the blocks editor, such a command shows the marker <em>Continues on error</em>.</li>
+</ul>
+<p>The task error handler and <em>continue on error</em> need the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.</p>
+<h2 id="waits-that-time-out"><a class="anchor" href="#waits-that-time-out" aria-hidden="true">#</a>Waits that time out</h2>
+<p><code>wait</code> does not fail when its time is up: it logs a warning, the task goes on, and <code>--output</code> receives <code>false</code>. Add <code>--failontimeout:true</code> to make it fail, so that a catch handles it.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.csv <span class="tok-param">--timeout:</span>300 <span class="tok-param">--failontimeout:</span>true</code></pre>
+<h2 id="messages-and-prompts"><a class="anchor" href="#messages-and-prompts" aria-hidden="true">#</a>Messages and prompts</h2>
+<p>Cancelling a <code>prompt</code> dialog on the agent machine fails the command. Wrap it in try/catch when the person may cancel.</p>
+<h2 id="when-a-run-fails"><a class="anchor" href="#when-a-run-fails" aria-hidden="true">#</a>When a run fails</h2>
+<p>When an error that no catch handles ends a run, the agent keeps a snapshot before it closes browsers and sessions. The execution page shows:</p>
+<ul>
+<li>the error message with the failing line and command, and whether it was a <strong>Business rule</strong> or a <strong>System error</strong>;</li>
+<li><strong>Screen when the task failed</strong>: a picture of the agent machine&#39;s screen at that moment (click for full size);</li>
+<li><strong>Variables at the failure</strong>: every variable of the task, with passwords masked and long values shortened.</li>
+</ul>
+<p>When the failure happens inside a called task, the snapshot is the called task&#39;s, where it actually failed. When the task has an <a href="#task-error-handler">error handler</a>, the snapshot is taken before the handler runs.</p>
+<h3 id="ai-failure-analysis"><a class="anchor" href="#ai-failure-analysis" aria-hidden="true">#</a>AI failure analysis</h3>
+<p>When an AI model is set up, <strong>Analyze with AI</strong> on a failed run explains what happened, the likely cause and how to fix it, from the error, the failing command, the log and the variables (passwords are left out). The answer is kept with the run. See <a href="ai">AI features</a>.</p>
+<h3 id="stopping-at-errors-while-debugging"><a class="anchor" href="#stopping-at-errors-while-debugging" aria-hidden="true">#</a>Stopping at errors while debugging</h3>
+<p>In a debug run, <strong>Stop at errors no catch handles</strong> (on by default) pauses the run at the failing command, so you can look at the variables before the run fails. See <a href="debugging">Debugging</a>.</p>
+<h2 id="good-practice"><a class="anchor" href="#good-practice" aria-hidden="true">#</a>Good practice</h2>
+<ul>
+<li>Open browsers, Excel sessions and database connections just before the <code>try</code> and close them in <code>finally</code>, so they are closed even after an error (a close in finally that refers to something never opened fails itself).</li>
+<li>Throw business errors for bad data and keep them out of retries; let technical failures be system errors.</li>
+<li>Wrap steps that fail now and then as a whole (sign in, open the page) in a <code>retry</code> block, and put a <code>try</code> around it for what to do when every attempt failed.</li>
+<li>Name the error in catch sections (<code>catch --error:err</code>) and log <code>$err.Message$</code> and <code>$err.CommandLine$</code>; the line number matches the editor.</li>
+<li>In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use <code>loop --type:queue</code>, which handles each item&#39;s failure for you.</li>
+<li>Give every unattended task a <a href="#task-error-handler">task error handler</a> that logs the error, notifies someone and closes the applications, with <code>--onerror:continue</code> on its clean-up commands.</li>
+<li>Use <code>--onerror:continue</code> only for commands whose failure really does not matter; when it does matter, handle it with a catch.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="finding-elements"><span>Previous</span>Finding elements reliably</a>
+      <a class="next" href="agents"><span>Next</span>Agents</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Passing problems are tried again by themselves</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#retry-block">Retrying a group of commands</a></li><li class="d2"><a href="#task-error-handler">The task error handler</a></li><li class="d2"><a href="#continue-on-error">Continuing after a failed command</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

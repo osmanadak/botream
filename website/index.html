@@ -94,6 +94,7 @@
   .shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: #d3dbe6; }
   .shot-bar b { margin-left: 12px; font: 500 12px 'Inter', sans-serif; color: var(--muted); }
   .hero-visual { position: relative; width: 100%; max-width: 1080px; }
+  .showcase { overflow: hidden; padding: 80px 0; }
  .chip { position: absolute; display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 13px; color: var(--ink); white-space: nowrap; }
   .chip small { display: block; color: var(--muted); font-size: 12px; }
   .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
@@ -270,16 +271,17 @@
   input, textarea { font: 15px 'Inter', sans-serif; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--white); transition: border-color .15s, box-shadow .15s; }
   input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--soft); }
   textarea { min-height: 110px; resize: vertical; }
-  .mail { margin-top: 22px; font-size: 15px; color: var(--muted); }
-  .mail a { color: var(--brand); font-weight: 600; text-decoration: none; }
-  .mail a:hover { text-decoration: underline; }
+  .reach { display: grid; gap: 6px; margin-top: 22px; font-size: 15px; color: var(--muted); }
+  .reach a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .reach a:hover { text-decoration: underline; }
   .note { font-size: 13px; color: var(--muted); }
   .note[data-state="ok"] { color: #22a06b; font-weight: 600; }
   .note[data-state="error"] { color: #e5484d; font-weight: 600; }
   @media (max-width: 900px) { .contact { grid-template-columns: 1fr; padding: 32px 24px; } .row2 { grid-template-columns: 1fr; } }
 
   footer { padding: 40px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .foot-break { flex-basis: 100%; }
   .foot img { height: 28px; width: auto; }
 
   /* Reveal on scroll */
@@ -368,6 +370,34 @@
           <span><svg><use href="#i-check"/></svg><span data-i18n="hero.c3">Verileriniz kurum içinde kalır</span></span>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Capabilities -->
+  <section class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="cap.eyebrow">Tek platform</span>
+        <h2 data-i18n="cap.title">Bir iş sürecinin ihtiyaç duyduğu her şey.</h2>
+        <p data-i18n="cap.lead">Excel'den e-postaya, veritabanından REST servislerine; ek araç kurmadan.</p>
+      </div>
+      <div class="grid">
+        <div class="card reveal"><div class="ico"><svg><use href="#i-file"/></svg></div><h3 data-i18n="cap.1t">Excel, CSV ve PDF</h3><p data-i18n="cap.1">Satır satır okuma ve yazma, formüller, PDF'ten metin, bölme ve birleştirme.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-mail"/></svg></div><h3 data-i18n="cap.2t">E-posta</h3><p data-i18n="cap.2">Gelen kutusunu okuma, ekleri kaydetme, gönderme; Microsoft 365 OAuth desteği.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-db"/></svg></div><h3 data-i18n="cap.3t">Veritabanı ve API</h3><p data-i18n="cap.3">SQL Server, PostgreSQL, MySQL, Oracle ve SQLite sorguları; REST istekleri.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-queue"/></svg></div><h3 data-i18n="cap.4t">İş kuyrukları</h3><p data-i18n="cap.4">Binlerce kaydı robotlar arasında paylaştırın; tekrarları önleyin, hatalıları yeniden deneyin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-clock"/></svg></div><h3 data-i18n="cap.5t">Zamanlama</h3><p data-i18n="cap.5">Görevleri saatine, gününe ya da cron ifadesine göre boştaki robota gönderin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-lock"/></svg></div><h3 data-i18n="cap.6t">Kasalar</h3><p data-i18n="cap.6">Şifreler şifrelenmiş kasalarda; görevler yalnızca yetkili oldukları kimlik bilgisini kullanır.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-eye"/></svg></div><h3 data-i18n="cap.7t">Canlı izleme</h3><p data-i18n="cap.7">Çalışan görevleri, canlı logları, başarı oranını ve robotların durumunu anlık izleyin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-sync"/></svg></div><h3 data-i18n="cap.8t">Otomatik güncelleme</h3><p data-i18n="cap.8">Robot makineleri yeni sürümü sunucudan kendisi alır; görev çalışırken asla güncellenmez.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-users"/></svg></div><h3 data-i18n="cap.9t">Roller ve denetim</h3><p data-i18n="cap.9">Yönetici, geliştirici ve kullanıcı rolleri; güvenlikle ilgili her işlem denetim kaydında.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The editor picture of the hero, after the capabilities -->
+  <section class="showcase">
+    <div class="wrap hero-grid">
       <div class="hero-visual reveal">
         <div class="shot">
           <div class="shot-bar"><i></i><i></i><i></i><b>Botream · Supplier invoices</b></div>
@@ -444,28 +474,6 @@
           <div><b><svg><use href="#i-ocr"/></svg><span data-i18n="t3t">OCR ve görüntü</span></b><span data-i18n="t3">Öğesi okunamayan ekranlarda (Citrix, terminal) metni ekrandan okur.</span></div>
           <div><b><svg><use href="#i-target"/></svg><span data-i18n="t4t">Akıllı bulma</span></b><span data-i18n="t4">Nesne özellikleri, yedek seçiciler ve sabit bir etikete göre konum.</span></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Capabilities -->
-  <section class="alt">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <span class="eyebrow" data-i18n="cap.eyebrow">Tek platform</span>
-        <h2 data-i18n="cap.title">Bir iş sürecinin ihtiyaç duyduğu her şey.</h2>
-        <p data-i18n="cap.lead">Excel'den e-postaya, veritabanından REST servislerine; ek araç kurmadan.</p>
-      </div>
-      <div class="grid">
-        <div class="card reveal"><div class="ico"><svg><use href="#i-file"/></svg></div><h3 data-i18n="cap.1t">Excel, CSV ve PDF</h3><p data-i18n="cap.1">Satır satır okuma ve yazma, formüller, PDF'ten metin, bölme ve birleştirme.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-mail"/></svg></div><h3 data-i18n="cap.2t">E-posta</h3><p data-i18n="cap.2">Gelen kutusunu okuma, ekleri kaydetme, gönderme; Microsoft 365 OAuth desteği.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-db"/></svg></div><h3 data-i18n="cap.3t">Veritabanı ve API</h3><p data-i18n="cap.3">SQL Server, PostgreSQL, MySQL, Oracle ve SQLite sorguları; REST istekleri.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-queue"/></svg></div><h3 data-i18n="cap.4t">İş kuyrukları</h3><p data-i18n="cap.4">Binlerce kaydı robotlar arasında paylaştırın; tekrarları önleyin, hatalıları yeniden deneyin.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-clock"/></svg></div><h3 data-i18n="cap.5t">Zamanlama</h3><p data-i18n="cap.5">Görevleri saatine, gününe ya da cron ifadesine göre boştaki robota gönderin.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-lock"/></svg></div><h3 data-i18n="cap.6t">Kasalar</h3><p data-i18n="cap.6">Şifreler şifrelenmiş kasalarda; görevler yalnızca yetkili oldukları kimlik bilgisini kullanır.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-eye"/></svg></div><h3 data-i18n="cap.7t">Canlı izleme</h3><p data-i18n="cap.7">Çalışan görevleri, canlı logları, başarı oranını ve robotların durumunu anlık izleyin.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-sync"/></svg></div><h3 data-i18n="cap.8t">Otomatik güncelleme</h3><p data-i18n="cap.8">Robot makineleri yeni sürümü sunucudan kendisi alır; görev çalışırken asla güncellenmez.</p></div>
-        <div class="card reveal"><div class="ico"><svg><use href="#i-users"/></svg></div><h3 data-i18n="cap.9t">Roller ve denetim</h3><p data-i18n="cap.9">Yönetici, geliştirici ve kullanıcı rolleri; güvenlikle ilgili her işlem denetim kaydında.</p></div>
       </div>
     </div>
   </section>
@@ -748,7 +756,7 @@
         <details><summary data-i18n="q.2q">Görev geliştirmek için yazılım bilgisi gerekir mi?</summary><p data-i18n="q.2a">Hayır. Kayıt ve bloklarla görev hazırlanabilir. Daha karmaşık akışlar için aynı görev, okunaklı bir komut diliyle de düzenlenebilir.</p></details>
         <details><summary data-i18n="q.3q">Robot makinesinin başında birinin olması gerekir mi?</summary><p data-i18n="q.3a">Hayır. Gözetimsiz robot olarak kurulan makineler açılışta kendi oturumunu açar; görevler zamanlanmış olarak ya da kuyruktan beslenerek çalışır.</p></details>
         <details><summary data-i18n="q.4q">Ekran değişirse görevler bozulur mu?</summary><p data-i18n="q.4a">Botream öğeleri nesne özellikleri, yedek seçiciler ve yakındaki sabit bir etiketle bulur; küçük ekran değişikliklerinde görev çalışmaya devam eder. Bulamadığında hatanın ekran görüntüsünü ve o anki değişkenleri gösterir.</p></details>
-        <details><summary data-i18n="q.5q">Nasıl lisanslanıyor?</summary><p data-i18n="q.5a">Sunucu ücretsizdir. Görev geliştiren her kullanıcı için bir Bot Creator, görev çalıştıran her robot için bir Runner lisansı alınır; ikisi de yıllık 2.000 $. Attended ve unattended robotlar arasında fiyat farkı yoktur.</p></details>
+        <details><summary data-i18n="q.5q">Nasıl lisanslanıyor?</summary><p data-i18n="q.5a">Sunucu ücretsizdir. Görev geliştiren her kullanıcı için bir Bot Creator, görev çalıştıran her robot için bir Runner lisansı alınır; ikisi de yıllık 2.000 $. Yönetici hesapları için ayrıca ücret alınmaz. Attended ve unattended robotlar arasında fiyat farkı yoktur.</p></details>
       </div>
     </div>
   </section>
@@ -766,7 +774,11 @@
             <li><svg><use href="#i-check"/></svg><span data-i18n="c.b2">Kazanç ve geri dönüş tahmini</span></li>
             <li><svg><use href="#i-check"/></svg><span data-i18n="c.b3">Kurum içi kurulum planı</span></li>
           </ul>
-          <p class="mail"><span data-i18n="c.mail">Dilerseniz doğrudan yazın:</span> <a href="mailto:info@botream.com">info@botream.com</a></p>
+          <div class="reach">
+            <span><span data-i18n="c.mail">Dilerseniz doğrudan yazın:</span> <a href="mailto:hi@botream.com">hi@botream.com</a></span>
+            <span><span data-i18n="c.phone">Telefon:</span> <a href="tel:+447803001300">+44 780 300 1 300</a></span>
+            <span><span data-i18n="c.address">Adres:</span> London, UK</span>
+          </div>
         </div>
         <form id="contact-form" novalidate>
           <div class="row2">
@@ -788,7 +800,10 @@
   <div class="wrap foot">
     <img src="assets/logo.png" alt="Botream">
     <span>© <span id="year">2026</span> Botream · <span data-i18n="foot">Robotik süreç otomasyonu</span></span>
-    <a href="mailto:info@botream.com">info@botream.com</a>
+    <span>London, UK</span>
+    <a href="tel:+447803001300">+44 780 300 1 300</a>
+    <a href="mailto:hi@botream.com">hi@botream.com</a>
+    <span class="foot-break"></span>
     <a href="privacy" data-i18n="foot.privacy">Gizlilik politikası</a>
     <a href="downloads/Botream-Kurulum-Kilavuzu.pdf" download data-i18n="foot.guide" data-guide-link>Kurulum kılavuzu (PDF)</a>
     <a href="/" data-i18n="foot.top" data-scroll-top>Başa dön ↑</a>
@@ -802,8 +817,8 @@
   /** Form messages that are not in the page; the Turkish ones are used when the page is Turkish. */
   const FORM_TR = {
     'c.sending': 'Gönderiliyor…', 'c.sent': 'Teşekkürler! Talebiniz iletildi; en kısa sürede size dönüş yapacağız.',
-    'c.failed': 'Talep gönderilemedi. Lütfen tekrar deneyin veya info@botream.com adresine yazın.',
-    'c.rate': 'Çok fazla talep gönderildi. Lütfen daha sonra tekrar deneyin veya info@botream.com adresine yazın.',
+    'c.failed': 'Talep gönderilemedi. Lütfen tekrar deneyin veya hi@botream.com adresine yazın.',
+    'c.rate': 'Çok fazla talep gönderildi. Lütfen daha sonra tekrar deneyin veya hi@botream.com adresine yazın.',
   };
 
   const EN = {
@@ -868,16 +883,16 @@
     'q.2q': 'Do we need programmers to build tasks?', 'q.2a': 'No. Tasks can be built by recording and with blocks. For more complex flows the same task can also be edited in a readable command language.',
     'q.3q': 'Does someone have to sit at the robot machine?', 'q.3a': 'No. Machines installed as unattended robots sign in at startup; tasks run on a schedule or from a queue.',
     'q.4q': 'Do tasks break when the screen changes?', 'q.4a': 'Botream finds elements by object properties, fallback selectors and a stable label nearby, so small changes do not stop a task. When it cannot find one, it shows a screenshot of the failure and the variables at that moment.',
-    'q.5q': 'How is it licensed?', 'q.5a': 'The server is free. You need one Bot Creator licence for each user who builds tasks and one Runner licence for each robot that runs them; both are $2,000 a year. Attended and unattended robots cost the same.',
+    'q.5q': 'How is it licensed?', 'q.5a': 'The server is free. You need one Bot Creator licence for each user who builds tasks and one Runner licence for each robot that runs them; both are $2,000 a year. Administrator accounts cost nothing extra. Attended and unattended robots cost the same.',
     'c.eyebrow': 'Contact', 'c.title': 'See it on your own process.', 'c.lead': 'Tell us about the work you want to automate; we will look at it together and show live how Botream does it.',
     'c.b1': 'A live demo with your own applications', 'c.b2': 'An estimate of savings and payback', 'c.b3': 'An on-premise installation plan',
-    'c.mail': 'Or write to us directly:',
+    'c.mail': 'Or write to us directly:', 'c.phone': 'Phone:', 'c.address': 'Address:',
     'c.name': 'Full name', 'c.company': 'Company', 'c.email': 'Email', 'c.message': 'The work you want to automate',
     'c.placeholder': 'For example: every month we enter 2,000 supplier invoices into our ERP…', 'c.send': 'Send',
     'c.note': 'Your request goes to our team; we will get back to you shortly.',
     'c.sending': 'Sending…', 'c.sent': 'Thank you! Your request has been sent; we will get back to you shortly.',
-    'c.failed': 'The request could not be sent. Please try again or write to info@botream.com.',
-    'c.rate': 'Too many requests. Please try again later or write to info@botream.com.',
+    'c.failed': 'The request could not be sent. Please try again or write to hi@botream.com.',
+    'c.rate': 'Too many requests. Please try again later or write to hi@botream.com.',
     'cmp.eyebrow': 'Comparison', 'cmp.title': 'Build faster, pay less, run it on your own servers.',
     'cmp.lead': 'Five things set Botream apart from traditional enterprise RPA platforms: development speed, ease of use, built-in AI, fully on-premise operation and simple pricing.',
     'cmp.typical': 'Typical enterprise RPA',
@@ -998,6 +1013,11 @@
       }
     })
     .catch(() => { /* keep the versions in the page */ });
+
+  // The buttons download the file themselves; the click is only told to the counter in api.php.
+  for (const card of document.querySelectorAll('[data-download]')) {
+    card.querySelector('[data-dl-link]').addEventListener('click', () => navigator.sendBeacon?.(`api.php?download=${card.dataset.download}`));
+  }
 
   // The demo form is posted to api.php, which mails it to the team.
   document.getElementById('contact-form').addEventListener('submit', async (event) => {

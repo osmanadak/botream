@@ -125,8 +125,21 @@
   document.addEventListener('click', (event) => {
     if (document.body.classList.contains('nav-open') && !event.target.closest('.sidebar, .menu-button')) setMenu(false);
   });
-  // The current page in view in the menu (only the menu scrolls, not the page).
+  // Menu sections: the current page's section stays open; what the reader opens or closes is kept between pages.
   const sidebar = document.querySelector('.sidebar');
+  const NAV_KEY = 'botream-docs-nav';
+  let navState = {};
+  try { navState = JSON.parse(localStorage.getItem(NAV_KEY)) || {}; } catch { /* private mode */ }
+  for (const section of sidebar?.querySelectorAll('details') ?? []) {
+    const key = section.dataset.nav;
+    if (key in navState && !section.querySelector('[aria-current="page"]')) section.open = navState[key];
+    section.querySelector('summary').addEventListener('click', () => {
+      navState[key] = !section.open;
+      try { localStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch { /* private mode */ }
+    });
+  }
+
+  // The current page in view in the menu (only the menu scrolls, not the page).
   const current = sidebar?.querySelector('[aria-current="page"]');
   if (sidebar && current) sidebar.scrollTop = current.offsetTop - sidebar.clientHeight / 2;
 

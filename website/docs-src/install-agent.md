@@ -8,6 +8,7 @@ The Botream Agent is the robot that runs tasks on a Windows machine; you install
   <div><b>Approve</b><span>Only if new agents need approval</span></div>
   <div><b>Connected</b><span>The tray icon shows the state</span></div>
 </div>
+
 ## Requirements
 
 | Item | Requirement |

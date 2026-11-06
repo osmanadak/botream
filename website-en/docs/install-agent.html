@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install agents · Botream Docs</title>
+<meta name="description" content="The Botream Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent" aria-current="page">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Install agents</h1>
+      <p>The Botream Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.</p>
+<div class="flow">
+  <div><b>Install an agent</b><span>Web app, <strong>Administration → Agents</strong>: installer, address, token</span></div>
+  <div><b>Run the MSI</b><span>On the machine, as an administrator</span></div>
+  <div><b>Approve</b><span>Only if new agents need approval</span></div>
+  <div><b>Connected</b><span>The tray icon shows the state</span></div>
+</div>
+
+<h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Requirements</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Operating system</td>
+<td>Windows 10 (version 1809 or later) or Windows 11, 64-bit</td>
+</tr>
+<tr>
+<td>Rights</td>
+<td>Administrator rights for the installation</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Access to the server at <code>http://&lt;server&gt;:&lt;port&gt;</code></td>
+</tr>
+<tr>
+<td>Browser</td>
+<td>Google Chrome or Microsoft Edge, to capture web elements and to record</td>
+</tr>
+<tr>
+<td>OCR</td>
+<td>The <code>ocr</code> command uses Windows&#39; built-in text recognition: the language to read must be installed under Windows <strong>Settings → Time &amp; language → Language</strong> (the Windows display language always is)</td>
+</tr>
+</tbody></table>
+</div><p>You do not install .NET: it is included in the package.</p>
+<h2 id="how-the-agent-runs"><a class="anchor" href="#how-the-agent-runs" aria-hidden="true">#</a>How the agent runs</h2>
+<p>The agent consists of two parts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Botream Agent</strong> tray app</td>
+<td>Runs in the signed-in user&#39;s Windows session and executes the tasks: browsers, desktop programs, element capture, recording, message boxes. Its icon in the notification area shows the connection state.</td>
+</tr>
+<tr>
+<td><code>BotreamAgent</code> Windows service</td>
+<td>Runs as Local System and starts automatically. It starts the tray app in the active user session, restarts it after a crash, and installs agent updates.</td>
+</tr>
+</tbody></table>
+</div><p>Tasks run in the tray app because Windows services run in Session 0, which has no desktop: a service cannot see or operate windows, so desktop automation, element capture and recording need a signed-in session. The same applies to the <a href="ai">AI Task Generator</a>&#39;s exploration in a browser: only an agent with its tray app running can do it.</p>
+<p>In practice this means:</p>
+<ul>
+<li><strong>A machine runs tasks only while a user is signed in to Windows.</strong> For robots that must run around the clock, install the agent as an <em>Unattended robot</em>: Windows then signs in automatically on every start.</li>
+<li>If a user exits the tray app on a workstation, it stays closed until the next sign-in. It can also be started with the <strong>Botream Agent</strong> shortcut in the Start menu. On robot machines it is always restarted.</li>
+</ul>
+<p>There is one agent identity per machine, shared by all its users.</p>
+<h2 id="get-the-installer-and-the-details"><a class="anchor" href="#get-the-installer-and-the-details" aria-hidden="true">#</a>Get the installer and the details</h2>
+<p>As an administrator, open <strong>Administration → Agents</strong> in the web app and click <strong>Install an agent</strong>. The dialog offers:</p>
+<ol>
+<li><strong>Download the installer</strong> — the <code>Botream-Agent-&lt;version&gt;.msi</code> this server offers.</li>
+<li><strong>Run it on the machine and enter</strong> — the <strong>Server address</strong> and the <strong>Registration token</strong> (click <strong>Show token</strong>).</li>
+<li><strong>Or install silently (software deployment)</strong> — a ready <code>msiexec</code> command for a <strong>Workstation</strong> or an <strong>Unattended robot</strong>.</li>
+</ol>
+<p><span class="shot"><img src="images/agents-install.png" alt="The Install an agent dialog" width="660" height="658" loading="lazy"><span class="caption">Administration → Agents → Install an agent: the installer, the server address and the registration token.</span></span></p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> If you opened the web app as <code>localhost</code>, the dialog&#39;s server address is <code>localhost</code> too. Other machines cannot reach it: use the server&#39;s name or IP address with the same port.</p>
+</blockquote>
+<h2 id="run-the-agent-installer"><a class="anchor" href="#run-the-agent-installer" aria-hidden="true">#</a>Run the agent installer</h2>
+<p>Run the MSI on the agent machine:</p>
+<ol>
+<li><p><strong>Welcome</strong> — click <strong>Next</strong>.</p>
+</li>
+<li><p><strong>Destination Folder</strong> — default <code>C:\Program Files\Botream Agent</code>.</p>
+</li>
+<li><p><strong>Botream server</strong></p>
+<ul>
+<li><strong>Server address:</strong> the address of the web app, for example <code>http://rpa-server:3000</code>.</li>
+<li><strong>Registration token:</strong> the token from the <strong>Install an agent</strong> dialog. When you install again on a machine already registered with the same server, leave it empty to keep the stored one.</li>
+<li><strong>Test connection</strong> tries it; <strong>Next</strong> checks it as well.</li>
+</ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Botream server">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Botream server</b><span>The agent connects to this server to receive tasks.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Server address:</span><span class="msi-input msi-mark">http://rpa-server:3000</span></div>
+    <span class="msi-hint">The address of the Botream web app, for example http://rpa-server:3000</span>
+    <div class="msi-field"><span>Registration token:</span><span class="msi-input msi-mark">••••••••••••••••••••••••••••••••</span></div>
+    <span class="msi-hint">In the web app: Administration, Agents, Install an agent.</span>
+    <span class="msi-button">Test connection</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Botream server page: the two values from the Install an agent dialog.</figcaption></figure>
+</li>
+<li><p><strong>This machine</strong></p>
+<ul>
+<li><p><strong>Agent name:</strong> the name shown in the web app when you choose where a task runs.</p>
+</li>
+<li><p>How the agent runs:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behavior</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Workstation</strong></td>
+<td>The agent runs while someone is signed in to Windows. It takes no license seat and runs only what users who edit tasks start by hand (trying tasks out); never schedules or triggers.</td>
+<td>Task authors&#39; computers</td>
+</tr>
+<tr>
+<td><strong>Unattended robot</strong></td>
+<td>Windows signs in automatically on every start and the agent runs all the time. It takes a <strong>Runner</strong> license seat and is the only kind that runs schedules, triggers and other users&#39; runs.</td>
+<td>Machines that run tasks for the business</td>
+</tr>
+</tbody></table>
+</div></li>
+<li><p><strong>Install the Botream extension in Chrome and Edge:</strong> needed to capture web elements; leave it checked. See <a href="install-extension">Install the browser extension</a>.</p>
+</li>
+</ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: This machine">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>This machine</b><span>How the agent appears in Botream and how it runs.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Agent name:</span><span class="msi-input" style="width: 60%">ROBOT-01</span></div>
+    <span class="msi-hint">Shown in the web app when choosing where a task runs.</span>
+    <span class="msi-radio">Workstation</span>
+    <span class="msi-hint">The agent runs while someone is signed in to Windows.</span>
+    <span class="msi-radio on msi-mark">Unattended robot</span>
+    <span class="msi-hint">Windows signs in by itself at every start and the agent always runs: for machines that run schedules.</span>
+    <span class="msi-check on">Install the Botream extension in Chrome and Edge (needed to capture web elements)</span>
+    <div class="msi-row" style="margin: 4px 0 0 20px; align-items: center; gap: 6px"><span>From:</span><span class="msi-input combo" style="flex: 1">Chrome Web Store and Edge Add-ons (any machine)</span></div>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The This machine page, here for a robot machine.</figcaption></figure>
+</li>
+<li><p><strong>Automatic sign-in</strong> (only for <strong>Unattended robot</strong>)</p>
+<ul>
+<li><strong>Windows account:</strong> <code>robot</code> for a local account, <code>COMPANY\robot</code> for a domain account. Preferably an account used only by the robot.</li>
+<li><strong>Password:</strong> the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry. When you install again, leave it empty to keep the current automatic sign-in.</li>
+</ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Automatic sign-in">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Automatic sign-in</b><span>The robot signs in to Windows with this account at every start.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Windows account:</span><span class="msi-input">COMPANY\robot</span></div>
+    <span class="msi-hint">Local account: robot &nbsp; Domain account: CONTOSO\robot &nbsp; (ideally used only by the robot)</span>
+    <div class="msi-field"><span>Password:</span><span class="msi-input">••••••••••</span></div>
+    <span class="msi-hint">Kept encrypted by Windows (as an LSA secret), never in a file or in the registry.</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Automatic sign-in page of an unattended robot.</figcaption></figure>
+</li>
+<li><p><strong>Ready to install</strong> — click <strong>Install</strong>, then <strong>Finish</strong>.</p>
+</li>
+</ol>
+<p>After the installation the <code>BotreamAgent</code> service runs, and the agent starts on the signed-in user&#39;s desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Anyone who can reach a robot machine&#39;s screen gets to the robot account&#39;s desktop. Keep robot machines in a locked place or use them only through Remote Desktop. When a Remote Desktop session ends, the agent moves the desktop back to the console.</p>
+</blockquote>
+<h2 id="silent-installation"><a class="anchor" href="#silent-installation" aria-hidden="true">#</a>Silent installation</h2>
+<p>From an elevated command prompt:</p>
+<pre class="code"><code class="language-powershell">msiexec /i Botream-Agent-&lt;version&gt;.msi /qn SERVER=http://rpa-server:3000 TOKEN=&lt;token&gt; [AGENTNAME=&lt;name&gt;]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=&lt;password&gt;] [EXTENSION=0] [EXTENSIONSOURCE=store|server]</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SERVER</code></td>
+<td>Server address</td>
+</tr>
+<tr>
+<td><code>TOKEN</code></td>
+<td>Registration token</td>
+</tr>
+<tr>
+<td><code>AGENTNAME</code></td>
+<td>Agent name (default: the computer name)</td>
+</tr>
+<tr>
+<td><code>MODE=robot</code></td>
+<td>Install as an unattended robot; needs <code>ROBOTUSER</code> and <code>ROBOTPASSWORD</code></td>
+</tr>
+<tr>
+<td><code>ROBOTUSER</code>, <code>ROBOTPASSWORD</code></td>
+<td>Windows account that signs in automatically</td>
+</tr>
+<tr>
+<td><code>EXTENSION=0</code></td>
+<td>Do not add the browser extension policy</td>
+</tr>
+<tr>
+<td><code>UPDATEOVERHTTP=0</code></td>
+<td>Update automatically only from an <code>https://</code> server address (default <code>1</code>: plain <code>http://</code> too, with a warning in the service log)</td>
+</tr>
+</tbody></table>
+</div><p>A repair or change of an installed agent rewrites its settings only when an administrator starts it; a standard user&#39;s repair keeps the server address, token, sign-in and extension policy as they are.</p>
+<h2 id="what-the-agent-protects-on-the-machine"><a class="anchor" href="#what-the-agent-protects-on-the-machine" aria-hidden="true">#</a>What the agent protects on the machine</h2>
+<ul>
+<li><code>%ProgramData%\Botream</code> (settings, logs, downloaded updates) can only be changed by SYSTEM and administrators; users can read the settings the tray app needs. Settings files a standard user created there before are put aside (<code>agent.json.untrusted-…</code>) when the service starts: configure the agent again if that happens.</li>
+<li>The agent&#39;s identity (its machine key, the registration token and the secret the server issued) is in <code>%ProgramData%\Botream\identity.dat</code>, which only SYSTEM and administrators can open. The tray app gets it from the Botream Agent service, which hands it only to the installed tray app running in the agent&#39;s own Windows session as that session&#39;s user. Other users of the machine cannot read it, so they cannot pass for the agent. The token is dropped once the agent has its own secret.</li>
+<li>Automatic updates come only from the agent&#39;s own server and run only after the SHA-256 check and the check of the Botream build&#39;s signature: a package changed on the way or put on the server by someone else is refused. A code-signed agent also requires the package to be signed by the same publisher. An <code>https://</code> server address is still recommended.</li>
+<li>The local endpoint the browser extension uses accepts only the Botream extension installed with the agent, in Chrome or Edge running in the agent&#39;s own Windows session, and paired with the agent (see <a href="install-extension#how-it-connects">Install the browser extension</a>). For an unpacked development build, an administrator adds its id to <code>HKLM\SOFTWARE\Botream\Agent\AllowedExtensionIds</code> (separated by <code>;</code>).</li>
+</ul>
+<h2 id="approve-the-agent"><a class="anchor" href="#approve-the-agent" aria-hidden="true">#</a>Approve the agent</h2>
+<p>If <strong>Require approval for new agents</strong> is on under <strong>Administration → Settings</strong> (<a href="settings#agents">Agents settings</a>), a new machine waits until an administrator approves it, and no task runs on it until then.</p>
+<ul>
+<li>The tray icon shows <strong>Waiting for administrator approval</strong> and Windows shows one notification about it.</li>
+<li>Under <strong>Administration → Agents</strong>, the agent has the tag <strong>Waiting for approval</strong>. Click <strong>Approve</strong>.</li>
+</ul>
+<p><span class="shot"><img src="images/agents-list.png" alt="The Agents page with an agent waiting for approval" width="1680" height="820" loading="lazy"><span class="caption">Administration → Agents: ROBOT-03 waits for approval; the others are online.</span></span></p>
+<p>The actions menu of an agent also offers <strong>Reject</strong> (disconnects it and refuses it from then on), <strong>Deactivate</strong> and <strong>Activate</strong>. See <a href="agents">Agents</a>.</p>
+<h2 id="check-the-connection"><a class="anchor" href="#check-the-connection" aria-hidden="true">#</a>Check the connection</h2>
+<p>The tray icon&#39;s colour and tooltip show the state:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tooltip</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Connected</strong></td>
+<td>Ready to run tasks</td>
+</tr>
+<tr>
+<td><strong>Running</strong> <em>task</em></td>
+<td>A task is running</td>
+</tr>
+<tr>
+<td><strong>Connecting…</strong> / <strong>Reconnecting…</strong></td>
+<td>Trying to reach the server</td>
+</tr>
+<tr>
+<td><strong>Disconnected, retrying</strong></td>
+<td>The connection was lost; the agent retries by itself</td>
+</tr>
+<tr>
+<td><strong>Waiting for administrator approval</strong></td>
+<td>See <em>Approve the agent</em></td>
+</tr>
+<tr>
+<td><strong>Refused:</strong> <em>reason</em></td>
+<td>The server refused the agent, for example because of a wrong token, or because it was rejected or deactivated</td>
+</tr>
+<tr>
+<td><strong>Not configured</strong></td>
+<td>No server address or token yet</td>
+</tr>
+</tbody></table>
+</div><p>Right-click the icon for <strong>Open dashboard</strong>, <strong>View logs</strong>, <strong>Settings</strong>, <strong>Reconnect</strong> and <strong>Exit</strong>. The dashboard shows the current task (with <strong>Stop</strong>), the agent&#39;s name, server, machine, IP address, Windows version and agent version, and the recent runs.</p>
+<p>In the web app, the <strong>Dashboard</strong> and <strong>Administration → Agents</strong> show which agents are online.</p>
+<h2 id="change-the-server-address-or-token"><a class="anchor" href="#change-the-server-address-or-token" aria-hidden="true">#</a>Change the server address or token</h2>
+<p>Open <strong>Settings</strong> from the tray icon. The settings belong to the machine, so a standard user sees them read-only and clicks <strong>Change as administrator</strong> to edit them. Change <strong>Server address</strong>, <strong>Agent name</strong> or <strong>Registration token</strong> (leave the token box empty to keep the stored one) and click <strong>Save and connect</strong>. The running agent reconnects without a restart.</p>
+<h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Agent groups</h2>
+<p>Under <strong>Administration → Agents → Groups</strong> you can group agents, for example &quot;Finance robots&quot;. A <a href="schedules">schedule</a> that targets a group runs on the first free, online member. See <a href="agents">Agents</a>.</p>
+<h2 id="keep-robot-machines-available"><a class="anchor" href="#keep-robot-machines-available" aria-hidden="true">#</a>Keep robot machines available</h2>
+<p>A schedule runs only on a machine that is switched on, awake and signed in, with its agent connected. On an unattended robot machine the agent keeps the machine from sleeping and the screen from locking while it runs, signs in again by itself after a restart (Windows updates, power cuts), and moves a closed Remote Desktop session back to the console. What it cannot do is start a machine that is switched off or asleep. For that:</p>
+<ul>
+<li>Keep robot machines on around the clock if you can (virtual machines are the simplest), and set the power plan to never sleep or hibernate.</li>
+<li>On physical machines, turn on the firmware (BIOS/UEFI) setting that starts the machine when power returns.</li>
+<li>If a group policy locks idle sessions, exempt the robot account from it: a locked desktop cannot be automated.</li>
+<li>Or let schedules <a href="schedules#waiting-for-an-agent">wait for an agent</a> and <a href="schedules#waking-agent-machines">wake the machine</a> with Wake-on-LAN.</li>
+</ul>
+<h2 id="waking-machines-with-wake-on-lan"><a class="anchor" href="#waking-machines-with-wake-on-lan" aria-hidden="true">#</a>Waking machines with Wake-on-LAN</h2>
+<p>Each agent reports its wired network cards (MAC address and network) when it connects. The server can then wake the machine: from a <a href="schedules#waking-agent-machines">schedule</a>, or by hand under <strong>Administration → Agents</strong> (row menu → <strong>Wake (Wake-on-LAN)</strong>, for offline agents). The packets go out from the server, and through up to two online agents of the same network, because routers seldom pass them between networks.</p>
+<p>What the machine needs:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Firmware (BIOS/UEFI)</td>
+<td><em>Wake on LAN</em> or <em>Power on by PCI-E</em> enabled. To wake a machine that is switched off, also <em>Deep sleep</em> (or <em>ErP</em>) disabled.</td>
+</tr>
+<tr>
+<td>Network card (Device Manager → the card → <strong>Power Management</strong> and <strong>Advanced</strong>)</td>
+<td><strong>Allow this device to wake the computer</strong> and <strong>Only allow a magic packet to wake the computer</strong> ticked; <strong>Wake on Magic Packet</strong> enabled.</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Fast startup off (Control Panel → Power Options → <em>Choose what the power buttons do</em>), so a shut-down machine stays wakeable.</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>A wired connection. Wi-Fi cards and virtual machines are not reported (virtual machines are started from their host instead).</td>
+</tr>
+</tbody></table>
+</div><p>When woken, the machine starts Windows; an unattended robot machine signs in by itself and its agent connects a few minutes later. A workstation without automatic sign-in waits at the sign-in screen, so its agent does not connect until someone signs in.</p>
+<h2 id="updates"><a class="anchor" href="#updates" aria-hidden="true">#</a>Updates</h2>
+<p>Installed agents update themselves when the server offers a newer agent installer and no task is running. See <a href="upgrade-backup#update-agents">Upgrade, back up and uninstall</a>.</p>
+<h2 id="files-and-service"><a class="anchor" href="#files-and-service" aria-hidden="true">#</a>Files and service</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Program</td>
+<td><code>C:\Program Files\Botream Agent</code></td>
+</tr>
+<tr>
+<td>Agent settings and identity</td>
+<td><code>C:\ProgramData\Botream\agent.json</code></td>
+</tr>
+<tr>
+<td>Service logs</td>
+<td><code>C:\ProgramData\Botream\logs\agent-service-*.log</code></td>
+</tr>
+<tr>
+<td>Windows service</td>
+<td><code>BotreamAgent</code>, runs as Local System, starts automatically</td>
+</tr>
+</tbody></table>
+</div><h2 id="troubleshooting"><a class="anchor" href="#troubleshooting" aria-hidden="true">#</a>Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>No agent is online</strong> in the run dialog, or the agent does not connect</td>
+<td>The server address or registration token is wrong, or the agent is waiting for approval. The tray icon&#39;s tooltip and the agent dashboard show the reason.</td>
+</tr>
+<tr>
+<td>The agent does not appear in the notification area</td>
+<td>Check that the <code>BotreamAgent</code> service is running. If the user exited the agent, it starts again at the next sign-in; the <strong>Botream Agent</strong> shortcut in the Start menu also starts it.</td>
+</tr>
+<tr>
+<td>Scheduled tasks do not run on a machine</td>
+<td>Nobody is signed in: install the machine as an <em>Unattended robot</em>. Also check <strong>Administration → System health</strong> for the scheduler&#39;s state.</td>
+</tr>
+<tr>
+<td>Desktop capture or the AI Task Generator&#39;s exploration fails</td>
+<td>Only the tray app in a signed-in session can do them: check that it is running on that machine.</td>
+</tr>
+<tr>
+<td>Element capture does not work</td>
+<td>See <a href="install-extension#troubleshooting">Install the browser extension</a>.</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="install-server"><span>Previous</span>Install the server</a>
+      <a class="next" href="install-extension"><span>Next</span>Install the browser extension</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#requirements">Requirements</a></li><li class="d2"><a href="#how-the-agent-runs">How the agent runs</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Get the installer and the details</a></li><li class="d2"><a href="#run-the-agent-installer">Run the agent installer</a></li><li class="d2"><a href="#silent-installation">Silent installation</a></li><li class="d2"><a href="#what-the-agent-protects-on-the-machine">What the agent protects on the machine</a></li><li class="d2"><a href="#approve-the-agent">Approve the agent</a></li><li class="d2"><a href="#check-the-connection">Check the connection</a></li><li class="d2"><a href="#change-the-server-address-or-token">Change the server address or token</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#keep-robot-machines-available">Keep robot machines available</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Waking machines with Wake-on-LAN</a></li><li class="d2"><a href="#updates">Updates</a></li><li class="d2"><a href="#files-and-service">Files and service</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

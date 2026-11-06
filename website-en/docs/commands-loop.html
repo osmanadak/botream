@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop commands · Botream Docs</title>
+<meta name="description" content="Reference of the Loop commands: loop, break, continue.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands" open><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop" aria-current="page">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Loop commands</h1>
+      <p class="lead"><a href="#loop"><code>loop</code></a> · <a href="#break"><code>break</code></a> · <a href="#continue"><code>continue</code></a></p><section class="command" id="loop">
+<h2 id="loop-heading"><code>loop</code> <span class="command-label">Loop</span></h2>
+<p>Repeats the enclosed commands.</p>
+<p class="block-note">Block command: <code>loop</code> … <code>endloop</code>.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--measure</code></td><td>true / false</td><td><code>false</code></td><td>Record every round for the performance report: start, end, robot, units, human time against robot time (Administration → Performance)</td></tr>
+<tr><td><code>--unitcount</code></td><td>number</td><td><code>1</code></td><td>Measured rounds: business transactions one round handles (e.g. invoices in the batch)</td></tr>
+<tr><td><code>--humanseconds</code></td><td>number</td><td></td><td>Measured rounds: seconds a person needs for one unit of this work</td></tr>
+<tr><td><code>--businessunit</code></td><td>text</td><td></td><td>Measured rounds: business unit to report under (the task's unit when empty)</td></tr></tbody></table></div>
+<h4>Types (<code>--type</code>)</h4>
+<div class="variant"><h5 id="loop-range"><code>--type:range</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--from</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--to</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--step</code></td><td>number</td><td><code>1</code></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current number: --from, then --from + --step… up to --to</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-times"><code>--type:times</code></h5>
+<p>Runs the enclosed commands a fixed number of times (0 or less: not at all).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--times</code> <span class="req">required</span></td><td>number</td><td></td><td>How many times, e.g. 5 or $count$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-datatable"><code>--type:datatable</code></h5>
+<p>Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--table</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>The datatable variable</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current row: $row.Column$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-condition"><code>--type:condition</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">required</span></td><td>condition</td><td></td><td></td></tr>
+<tr><td><code>--check</code></td><td>one of <code>before</code>, <code>after</code></td><td><code>before</code></td><td>before: the condition is tested before every round (the body may never run); after: the body runs once first and the condition is tested after every round (do-while)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-excelrows"><code>--type:excelrows</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--sheet</code></td><td>text</td><td></td><td>Defaults to the active sheet</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>First row holds column names</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfile"><code>--type:eachfile</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--filter</code></td><td>text</td><td><code>*.*</code></td><td></td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfolder"><code>--type:eachfolder</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-queue"><code>--type:queue</code></h5>
+<p>Takes work items from a queue until it is empty, one per round: an item whose round ends normally is completed, one whose round fails is failed (and retried later while the queue allows) while the loop goes on with the next item.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">required</span></td><td>text</td><td></td><td>Name of the work queue (Queues page)</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-mail"><code>--type:mail</code></h5>
+<p>Runs once per e-mail of a mailbox folder that matches the filters, newest first. The messages are read when the loop starts (as mail --action:read); inside, mail --action:saveattachments, move, markread or delete --id:$msg.Id$ work on the current one.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Only unread messages</td></tr>
+<tr><td><code>--from</code></td><td>text</td><td></td><td>Only messages whose sender contains this</td></tr>
+<tr><td><code>--to</code></td><td>text</td><td></td><td>Only messages whose recipients contain this</td></tr>
+<tr><td><code>--subject</code></td><td>text</td><td></td><td>Only messages whose subject contains this</td></tr>
+<tr><td><code>--body</code></td><td>text</td><td></td><td>Only messages whose text contains this</td></tr>
+<tr><td><code>--since</code></td><td>any value</td><td></td><td>Only messages received on or after this date</td></tr>
+<tr><td><code>--before</code></td><td>any value</td><td></td><td>Only messages received before this date</td></tr>
+<tr><td><code>--hasattachments</code></td><td>true / false</td><td></td><td>true: only messages with attachments; false: only messages without</td></tr>
+<tr><td><code>--max</code></td><td>number</td><td><code>50</code></td><td>At most this many messages</td></tr>
+<tr><td><code>--markread</code></td><td>true / false</td><td><code>false</code></td><td>Mark all the messages read when the loop starts (before the rounds run)</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current message: $msg.Subject$, $msg.From$, $msg.FromName$, $msg.To$, $msg.Cc$, $msg.Date$, $msg.Body$, $msg.HtmlBody$, $msg.IsRead$, $msg.Attachments$, $msg.Id$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--step:</span>1 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Index: <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$myList$</span> <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Item: <span class="tok-var">$item$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$counter$</span>&lt;100
+    <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>counter <span class="tok-param">--by:</span>1
+<span class="tok-cmd">endloop</span></code></pre>
+</section>
+<section class="command" id="break">
+<h2 id="break-heading"><code>break</code> <span class="command-label">Break</span></h2>
+<p>Exits the current loop.</p>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>100 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$i$</span>=50
+        <span class="tok-cmd">break</span>
+    <span class="tok-cmd">endif</span>
+<span class="tok-cmd">endloop</span></code></pre>
+</section>
+<section class="command" id="continue">
+<h2 id="continue-heading"><code>continue</code> <span class="command-label">Continue</span></h2>
+<p>Skips to the next loop iteration.</p>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$i$</span>=5
+        <span class="tok-cmd">continue</span>
+    <span class="tok-cmd">endif</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Processing: <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-condition"><span>Previous</span>Condition commands</a>
+      <a class="next" href="commands-flow-control"><span>Next</span>Flow Control commands</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#loop">loop</a></li><li class="d2"><a href="#break">break</a></li><li class="d2"><a href="#continue">continue</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

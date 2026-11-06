@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running tasks · Botream Docs</title>
+<meta name="description" content="You start a task from the editor, follow it live in the web app and on the agent's screen, and find every run afterwards under Executions with its log, outputs and, when it failed, the details of why.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks" aria-current="page">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Running tasks</h1>
+      <p>You start a task from the editor, follow it live in the web app and on the agent&#39;s screen, and find every run afterwards under <strong>Executions</strong> with its log, outputs and, when it failed, the details of why.</p>
+<h2 id="start-a-run"><a class="anchor" href="#start-a-run" aria-hidden="true">#</a>Start a run</h2>
+<p>Open the task in the editor and click <strong>Run</strong> in the toolbar. The <strong>Run</strong> dialog opens, titled with the task&#39;s name.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Agents run the saved task. If you have unsaved changes, save first (Ctrl+S): the editor reminds you with <em>Save your changes first</em>.</p>
+</blockquote>
+<h3 id="what-the-editor-runs"><a class="anchor" href="#what-the-editor-runs" aria-hidden="true">#</a>What the editor runs</h3>
+<p>The editor runs what it shows:</p>
+<ul>
+<li>In your <strong>local</strong> workspace, the run uses your local copy (the dialog title ends with <em>(local copy)</em>). Tasks it calls with <code>runtask</code> also use your local copies where you have them, else their public versions.</li>
+<li>In the <strong>public</strong> workspace, the run uses the current public version.</li>
+</ul>
+<p>Executions record which one ran: the history shows <em>v3</em>, <em>Local copy of v3</em> or <em>Local copy</em> (for a task never pushed). Schedules and triggers always run the public version. See <a href="versions">Versions and workspaces</a>.</p>
+<h3 id="choose-the-agent"><a class="anchor" href="#choose-the-agent" aria-hidden="true">#</a>Choose the agent</h3>
+<p>The <strong>Agent</strong> list offers:</p>
+<ul>
+<li><strong>Any available agent (N online)</strong>: the run goes to the first idle, online and approved robot agent, or a workstation of your own.</li>
+<li>A specific agent. Each agent shows its status, and workstation agents are tagged <strong>Workstation</strong>; agents that are offline, busy or not approved (<em>Not approved</em>), and other people&#39;s workstations, cannot be chosen. See <a href="agents#who-may-use-an-agent-by-hand">Who may use an agent by hand</a>.</li>
+</ul>
+<p>When no agent is online, <strong>Run</strong> is disabled and the dialog says <em>No agent is online. Start the Botream Agent on a machine first.</em> For how agents are picked, see <a href="agents#how-a-run-picks-its-agent">Agents</a>.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Agent groups are used by <a href="schedules">schedules</a> and <a href="triggers">triggers</a>. A run from the <strong>Run</strong> dialog goes to one agent or to any available agent.</p>
+</blockquote>
+<p>When the trial or the license has expired, the dialog says so and <strong>Run</strong> is disabled until an administrator uploads a new license under <strong>Administration → Licenses</strong>.</p>
+<h3 id="fill-in-the-inputs"><a class="anchor" href="#fill-in-the-inputs" aria-hidden="true">#</a>Fill in the inputs</h3>
+<p>If the task declares inputs (<code>input --name:... --type:...</code>), the dialog lists them under <strong>INPUTS</strong> with their type. Default values are filled in; required inputs without a default must be entered. Boolean inputs offer <strong>Yes (true)</strong> and <strong>No (false)</strong>.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceDate <span class="tok-param">--type:</span>datetime <span class="tok-param">--required:</span>true
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>maxInvoices <span class="tok-param">--type:</span>number <span class="tok-param">--default:</span>50 <span class="tok-param">--required:</span>false</code></pre>
+<p>Click <strong>Run</strong> to start.</p>
+<h3 id="while-it-runs"><a class="anchor" href="#while-it-runs" aria-hidden="true">#</a>While it runs</h3>
+<p>The editor is covered by a small card saying <em>Starting the task…</em>, then which task runs on which agent, with the elapsed time:</p>
+<ul>
+<li><strong>Cancel</strong> stops the task on the agent.</li>
+<li><strong>Watch the live log</strong> opens the execution page.</li>
+</ul>
+<p>When the run ends, the card closes and a notification shows the result. On the agent machine, the progress window shows the current command and lets someone pause or stop the run (see <a href="agents#watching-a-run-on-the-machine">Agents</a>).</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> To start at a later command, use <strong>Run from here</strong> in a block&#39;s menu, or <strong>Debug</strong> to stop at breakpoints. See <a href="debugging">Debugging</a>.</p>
+</blockquote>
+<h2 id="execution-history"><a class="anchor" href="#execution-history" aria-hidden="true">#</a>Execution history</h2>
+<p><strong>Executions</strong> lists every run, newest first, and updates live. Each row shows:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Task</strong></td>
+<td>Task name, execution number and version (for example <em>#1042 · v3</em>)</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Paused</strong>, <strong>Completed</strong>, <strong>Failed</strong> or <strong>Stopped</strong></td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>Where it ran</td>
+</tr>
+<tr>
+<td><strong>Started</strong></td>
+<td>When it started (hover for the exact time)</td>
+</tr>
+<tr>
+<td><strong>Duration</strong></td>
+<td>How long it took, or <em>running…</em></td>
+</tr>
+<tr>
+<td><strong>Started by</strong></td>
+<td>The user, the schedule (clock icon) or the trigger</td>
+</tr>
+<tr>
+<td><strong>Error</strong></td>
+<td>The error message of a failed run</td>
+</tr>
+</tbody></table>
+</div><p>Filter the list with <strong>Search tasks</strong> (task name), the status list (<strong>Any status</strong>) and the agent list (<strong>Any agent</strong>). Click a row to open the run.</p>
+<p>Users with the <strong>See all runs</strong> permission (Admin and Developer by default) see every execution; everyone else sees only the runs they started.</p>
+<h2 id="the-execution-page"><a class="anchor" href="#the-execution-page" aria-hidden="true">#</a>The execution page</h2>
+<p>The execution page shows one run:</p>
+<ul>
+<li>The task name (a link to the task for users with <strong>Edit tasks</strong>), the status and the version.</li>
+<li><strong>Agent</strong>, <strong>Started</strong> (or <em>Waiting for the agent</em>), <strong>Duration</strong> (live while running) and <strong>Started by</strong>.</li>
+<li><strong>Inputs</strong>: the values the run received.</li>
+<li><strong>Outputs</strong>: the values of the task&#39;s <code>output</code> variables, once it has finished.</li>
+<li><strong>Pause</strong> / <strong>Resume</strong>: shown while the run is going. A paused run waits before its next command; its status shows <strong>Paused</strong>, with the reason when the task paused itself.</li>
+<li><strong>Stop</strong>: shown while the run is going; stops it on the agent. The execution ends as <strong>Stopped</strong>.</li>
+</ul>
+<h2 id="stop-and-pause-from-the-task"><a class="anchor" href="#stop-and-pause-from-the-task" aria-hidden="true">#</a>Stopping and pausing from the task</h2>
+<p>Three commands next to <code>runtask</code> let a task stop or pause runs:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$orders.Count$</span> = 0&quot;</span>
+    <span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice in the ERP, then press Run&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
+<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stoptask</code></td>
+<td>Ends the run here, <strong>successfully</strong>: the commands after it do not run, <code>finally</code> sections still do and the outputs are returned. <code>catch</code> does not see it. <code>--scope:task</code> ends only the task it is in, so a task called by <code>runtask</code> returns to its caller.</td>
+</tr>
+<tr>
+<td><code>pausetask</code></td>
+<td>The run waits until someone resumes it: <strong>Run</strong> in the progress window on the agent machine, <strong>Resume</strong> on the run&#39;s page in the web app, or <code>resumetask</code>. <code>--message</code> is shown while it waits; <code>--timeout</code> (seconds) lets it go on by itself.</td>
+</tr>
+<tr>
+<td><code>stoptask --name</code>, <code>pausetask --name</code></td>
+<td>Stop or pause every run of another task (by name, or folder path when several folders have a task of that name), on any agent. The run that gives the command is left alone. <code>--output</code> receives how many runs were reached.</td>
+</tr>
+<tr>
+<td><code>resumetask --name</code></td>
+<td>Resumes the paused runs of another task.</td>
+</tr>
+</tbody></table>
+</div><p>Stopping, pausing and resuming another task&#39;s runs is recorded in the <a href="monitoring#audit-log">audit log</a>, as are <strong>Pause</strong> and <strong>Resume</strong> in the web app.</p>
+<h2 id="run-time-limit"><a class="anchor" href="#run-time-limit" aria-hidden="true">#</a>Run time limit and long runs</h2>
+<p>A robot that hangs (a dialog waiting for an answer, a page that never loads) would otherwise keep its agent busy all night. Two safeguards catch it:</p>
+<ul>
+<li><strong>Run time limit:</strong> in the task list, choose <strong>Edit details</strong>; in <strong>Task details</strong>, under <strong>Run time limit</strong>, set <strong>Stop a run after</strong> (minutes, up to 7 days). The server checks every 30 seconds: a run still going after this time is stopped and <strong>fails</strong> with the message <em>Stopped: the run went past the task&#39;s maximum run time of n minutes</em>. The failure email (Settings → Notifications) and the AI failure analysis apply as to any failed run, and the stop is recorded in the <a href="monitoring#audit-log">audit log</a> as <code>EXECUTION_TIMEOUT</code>. Empty means no limit. Debug runs are never stopped.</li>
+<li><strong>Longer than usual:</strong> <strong>Email when a run takes longer than usual</strong> in <a href="settings">Settings</a> → Notifications (3 × by default) emails the addresses of <strong>Email when a run fails</strong> once, when a run is still going after that many times its task&#39;s average run time of the last 30 days. It needs at least 3 completed runs of the task; runs shorter than 2 minutes and runs from the editor are left out. The run keeps going: stop it on its page if it is stuck. 0 turns the email off.</li>
+</ul>
+<h3 id="live-log"><a class="anchor" href="#live-log" aria-hidden="true">#</a>Live log</h3>
+<p>The log streams in while the task runs. Each line shows the time, the level (<strong>DBG</strong>, <strong>INF</strong>, <strong>WRN</strong>, <strong>ERR</strong>), the line number in the task (hover it for the command) and the message.</p>
+<ul>
+<li>Filter by level: <strong>All</strong>, <strong>Info +</strong> (info, warnings and errors), <strong>Warnings</strong>, <strong>Errors</strong> or <strong>Debug</strong>.</li>
+<li><strong>Search in log</strong> keeps only matching lines.</li>
+<li><strong>Follow</strong> keeps the newest line in view. Scrolling up pauses it; click <strong>Follow</strong> (or <strong>Latest</strong> for a finished run) to jump back to the end.</li>
+</ul>
+<p>The log handles very long runs, with hundreds of thousands of lines.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Passwords read from a <a href="vaults">vault</a> are replaced with <code>***</code> in log lines, error messages and outputs. Debug lines are kept only while <strong>Keep debug log lines</strong> is on in <a href="settings">Settings</a>.</p>
+</blockquote>
+<h2 id="failure-details"><a class="anchor" href="#failure-details" aria-hidden="true">#</a>Failure details</h2>
+<p>When an error that no <code>catch</code> handles ends a run, the agent records what it saw at that moment. The execution page shows:</p>
+<ul>
+<li>The error message, with the <strong>Line</strong> number and the <strong>command</strong> that failed.</li>
+<li>The error type: <strong>Business rule</strong> (thrown by the task with <code>throw</code>: fix the data or the process, a retry would not help) or <strong>System error</strong> (the application, network or machine failed: a retry may work). See <a href="error-handling">Error handling</a>.</li>
+<li><strong>Screen when the task failed</strong>: a picture of the agent&#39;s whole screen (all monitors). Click it to view it full size.</li>
+<li><strong>Variables at the failure</strong>: the task&#39;s variables as a tree. Secrets are masked and long values cut.</li>
+</ul>
+<p>Inside a <code>runtask</code> call, the details are those of the called task, where the error happened.</p>
+<h3 id="ai-failure-analysis"><a class="anchor" href="#ai-failure-analysis" aria-hidden="true">#</a>AI failure analysis</h3>
+<p>On a failed run, <strong>AI failure analysis</strong> can explain what happened, the likely cause and how to fix it. Click <strong>Analyze with AI</strong>; the answer is kept with the run, and <strong>Analyze again</strong> asks once more. The model receives the error, the failing command, the last log lines and the variables, with passwords left out; the screenshot only when an administrator allows it. See <a href="ai">AI features</a>.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> AI can be wrong. Check the analysis before you act on it.</p>
+</blockquote>
+<h2 id="dashboard-overview"><a class="anchor" href="#dashboard-overview" aria-hidden="true">#</a>Dashboard overview</h2>
+<p>The <strong>Dashboard</strong> is the first page after sign-in and updates live. Choose the period at the top right: <strong>7 days</strong>, <strong>14 days</strong> or <strong>30 days</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Card</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Running now</strong></td>
+<td>Runs in progress, and how many wait for an agent</td>
+</tr>
+<tr>
+<td><strong>Last 24 hours</strong></td>
+<td>Runs in the last day, completed and failed</td>
+</tr>
+<tr>
+<td><strong>Success rate</strong></td>
+<td>Share of finished runs that completed in the period</td>
+</tr>
+<tr>
+<td><strong>Average run time</strong></td>
+<td>Average duration of completed runs</td>
+</tr>
+<tr>
+<td><strong>Agents online</strong></td>
+<td>Online agents out of all agents, and when the next schedule runs</td>
+</tr>
+<tr>
+<td><strong>Runs per day</strong></td>
+<td>Completed, failed and stopped runs per day</td>
+</tr>
+<tr>
+<td><strong>Agents</strong></td>
+<td>Every agent live: idle, offline (with last seen) or the task it runs, linked to the run</td>
+</tr>
+<tr>
+<td><strong>Trend</strong></td>
+<td>Success rate and average duration per day</td>
+</tr>
+<tr>
+<td><strong>Recent runs</strong></td>
+<td>The latest runs; <strong>View all</strong> opens Executions</td>
+</tr>
+<tr>
+<td><strong>Most failures</strong></td>
+<td>The tasks that failed most often in the period</td>
+</tr>
+<tr>
+<td><strong>Selector health</strong></td>
+<td>How captured elements behaved in recent runs (see below)</td>
+</tr>
+</tbody></table>
+</div><h3 id="selector-health-card"><a class="anchor" href="#selector-health-card" aria-hidden="true">#</a>Selector health card</h3>
+<p>The card counts what happened to the element commands of recent runs:</p>
+<ul>
+<li><strong>Steps healed</strong>: steps where self-healing used a similar element.</li>
+<li><strong>Saved by fallbacks</strong>: steps a fallback locator found.</li>
+<li><strong>Failures prevented</strong>: runs that completed only because an element was healed or found by a fallback.</li>
+<li><strong>Drifting</strong>: selectors whose element changed since the capture. Re-capture them before they break.</li>
+<li><strong>Broken</strong>: selectors whose element was not found in their latest run.</li>
+<li><strong>Healthy</strong>: element commands that found their element as captured.</li>
+</ul>
+<p>Users with <strong>Edit tasks</strong> can click <strong>View report</strong> for the full <strong>Selector health</strong> page. See <a href="finding-elements">Finding elements reliably</a>.</p>
+<p>Users with the <strong>User</strong> role see a welcome page instead of the dashboard figures; see <a href="users-roles">Users and roles</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="agents"><span>Previous</span>Agents</a>
+      <a class="next" href="schedules"><span>Next</span>Schedules</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#start-a-run">Start a run</a></li><li class="d3"><a href="#what-the-editor-runs">What the editor runs</a></li><li class="d3"><a href="#choose-the-agent">Choose the agent</a></li><li class="d3"><a href="#fill-in-the-inputs">Fill in the inputs</a></li><li class="d3"><a href="#while-it-runs">While it runs</a></li><li class="d2"><a href="#execution-history">Execution history</a></li><li class="d2"><a href="#the-execution-page">The execution page</a></li><li class="d2"><a href="#stop-and-pause-from-the-task">Stopping and pausing from the task</a></li><li class="d2"><a href="#run-time-limit">Run time limit and long runs</a></li><li class="d3"><a href="#live-log">Live log</a></li><li class="d2"><a href="#failure-details">Failure details</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d2"><a href="#dashboard-overview">Dashboard overview</a></li><li class="d3"><a href="#selector-health-card">Selector health card</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

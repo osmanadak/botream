@@ -11,6 +11,16 @@ AddType application/x-msi .msi
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+# The download counter is read through api.php?stats=<key> only.
+<Files "download-counts.txt">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</Files>
 DirectoryIndex index.html index.php
 DirectorySlash On
 

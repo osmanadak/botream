@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade, back up and uninstall · Botream Docs</title>
+<meta name="description" content="You upgrade Botream by running the newer MSI over the installed one; agents then update themselves. This page also covers what to back up, how to restore or move a server, and what uninstalling leaves behind.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup" aria-current="page">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Upgrade, back up and uninstall</h1>
+      <p>You upgrade Botream by running the newer MSI over the installed one; agents then update themselves. This page also covers what to back up, how to restore or move a server, and what uninstalling leaves behind.</p>
+<h2 id="before-you-upgrade"><a class="anchor" href="#before-you-upgrade" aria-hidden="true">#</a>Before you upgrade</h2>
+<ol>
+<li>Back up the SQL Server database and <code>C:\ProgramData\Botream\Server\server.json</code> (see <a href="#back-up">Back up</a>). The upgrade updates the database, and the backup is your way back.</li>
+<li>Choose a moment when no important task or schedule is due: the installer stops the <code>BotreamServer</code> service while it runs, and agents cannot reach the server until it is back.</li>
+</ol>
+<h2 id="upgrade-the-server"><a class="anchor" href="#upgrade-the-server" aria-hidden="true">#</a>Upgrade the server</h2>
+<p>Run the new <code>Botream-Server-&lt;version&gt;.msi</code> on the server, over the existing installation.</p>
+<ul>
+<li>The port, the database connection and the settings are kept.</li>
+<li>Pending database updates are applied automatically when the server starts. There is no separate migration step.</li>
+<li>The new server MSI also contains the matching agent installer, so agents start updating once the server is up (see below).</li>
+</ul>
+<p>Check <strong>Administration → System health</strong> afterwards: it shows whether the database and the scheduler are working. The version next to the Botream logo in the sidebar is the server&#39;s version.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> A package installs over the same or a lower version number. Installing an older package over a newer one is refused (&quot;A newer version of Botream Server is already installed.&quot;). To go back to an older version, uninstall, restore the database backup you took before the upgrade, and install the older package.</p>
+</blockquote>
+<h2 id="update-agents"><a class="anchor" href="#update-agents" aria-hidden="true">#</a>Update agents</h2>
+<p>Agents update automatically:</p>
+<ul>
+<li>The <code>BotreamAgent</code> service asks the server every 30 minutes whether it offers a newer agent installer.</li>
+<li>If it does and no task is running, the agent downloads the package, verifies its integrity and installs it silently. A version that fails to install is tried again after 6 hours.</li>
+<li>Settings and the agent identity are kept.</li>
+</ul>
+<p>The <strong>Version</strong> column under <strong>Administration → Agents</strong> shows each agent&#39;s version and marks agents that are behind with <strong>Update to</strong> <em>version</em>.</p>
+<h3 id="offer-a-newer-agent-without-upgrading-the-server"><a class="anchor" href="#offer-a-newer-agent-without-upgrading-the-server" aria-hidden="true">#</a>Offer a newer agent without upgrading the server</h3>
+<p>To update only the agents, open <strong>Administration → Agents → Install an agent</strong> and click <strong>Upload a newer version</strong> to upload the new <code>Botream-Agent-&lt;version&gt;.msi</code> together with its signature file <code>Botream-Agent-&lt;version&gt;.msi.sig</code> (choose both; they come from the same build). From then on the server offers it, and agents install it when idle. Alternatively, copy both files into <code>&lt;server installation folder&gt;\web\downloads</code>. A package without a valid signature is refused on upload and not offered to agents.</p>
+<h3 id="turn-automatic-updates-off"><a class="anchor" href="#turn-automatic-updates-off" aria-hidden="true">#</a>Turn automatic updates off</h3>
+<p>Switch off <strong>Update agents automatically</strong> under <strong>Administration → Settings</strong> (<a href="settings#agents">Agents settings</a>). Agents then stay on their version until you update them.</p>
+<h3 id="update-an-agent-by-hand"><a class="anchor" href="#update-an-agent-by-hand" aria-hidden="true">#</a>Update an agent by hand</h3>
+<p>Run the new agent MSI on the machine. The saved settings are kept.</p>
+<h3 id="same-version-number"><a class="anchor" href="#same-version-number" aria-hidden="true">#</a>Same version number</h3>
+<p>A package with the same version number as the installed one (a rebuild) installs over it and replaces it; settings, the database and the agent identity are kept. Agents update themselves only to a <strong>higher version number</strong>, so run such a package by hand on each agent machine.</p>
+<h2 id="back-up"><a class="anchor" href="#back-up" aria-hidden="true">#</a>Back up</h2>
+<p>Botream keeps its data in two places. Back up both, together:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Contains</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL Server database</td>
+<td>Default name <code>Botream</code></td>
+<td>Tasks and their versions, executions and logs, schedules, queues, users and roles, agents, settings, vaults (passwords encrypted), audit log</td>
+</tr>
+<tr>
+<td>Server settings file</td>
+<td><code>C:\ProgramData\Botream\Server\server.json</code></td>
+<td>Database connection, encryption key, agent registration token, sign-in secret</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout warning"><p><strong>Warning:</strong> Without the encryption key in <code>server.json</code>, the passwords stored in vaults, the mail password and the AI key cannot be decrypted. A database backup without the key restores everything except those secrets. Keep a copy of the key (it was also shown once at the end of the first-run setup) in a safe place, separate from the database backups.</p>
+</blockquote>
+<p><code>server.json</code> contains secrets: store its backups where only administrators can read them.</p>
+<h3 id="back-up-the-database"><a class="anchor" href="#back-up-the-database" aria-hidden="true">#</a>Back up the database</h3>
+<p>Use your usual SQL Server backup method, for example a full backup with T-SQL:</p>
+<pre class="code"><code class="language-sql">BACKUP DATABASE [Botream] TO DISK = N'D:\Backup\Botream.bak' WITH INIT;</code></pre>
+<p>SQL Server Express has no SQL Server Agent to schedule backups; run the statement with <code>sqlcmd</code> from Windows Task Scheduler instead.</p>
+<p>How much the database grows depends mostly on execution history and logs. <strong>Keep execution history for</strong> and <strong>Keep audit log for</strong> under <strong>Administration → Settings</strong> limit it (<a href="settings">Settings</a>).</p>
+<h3 id="agent-machines"><a class="anchor" href="#agent-machines" aria-hidden="true">#</a>Agent machines</h3>
+<p>Agents hold no task data. <code>C:\ProgramData\Botream\agent.json</code> keeps the agent&#39;s settings and <code>C:\ProgramData\Botream\identity.dat</code> the machine&#39;s agent identity; both are protected for that machine and survive uninstalling the agent.</p>
+<h2 id="move-or-restore-the-server"><a class="anchor" href="#move-or-restore-the-server" aria-hidden="true">#</a>Move or restore the server</h2>
+<p><strong>Same machine:</strong> restore the database, put <code>server.json</code> back into <code>C:\ProgramData\Botream\Server</code>, and start the <code>BotreamServer</code> service.</p>
+<p><strong>New machine</strong> (or <code>server.json</code> lost):</p>
+<ol>
+<li>Restore the database backup to SQL Server.</li>
+<li>Install <code>Botream-Server-&lt;version&gt;.msi</code> on the new server and choose that SQL Server and database.</li>
+<li>In the first-run setup the database check reports that the database already holds Botream data and that it is kept.</li>
+<li>On the <strong>Administrator</strong> step, leave <strong>Keep the existing accounts</strong> checked and enter the <strong>Encryption key of the previous installation</strong>. Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.</li>
+<li>Click <strong>Finish setup</strong>. Users sign in with their existing accounts.</li>
+</ol>
+<p>A license is issued for one server&#39;s key, so the licenses uploaded on the old machine do not count on the new one: upload a license for the new machine&#39;s <strong>Server key</strong> (see <a href="licenses#the-server-key">Licenses</a>).</p>
+<p>The setup creates a new <strong>Agent registration token</strong>. Agents therefore need the new token, and the new server address if it changed: open <strong>Settings</strong> from each agent&#39;s tray icon, click <strong>Change as administrator</strong> and enter them (<a href="install-agent#change-the-server-address-or-token">Install agents</a>).</p>
+<h2 id="uninstall"><a class="anchor" href="#uninstall" aria-hidden="true">#</a>Uninstall</h2>
+<p>Remove <strong>Botream Server</strong> or <strong>Botream Agent</strong> under Windows <strong>Settings → Apps</strong> (or <strong>Control Panel → Programs and Features</strong>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Uninstalling</th>
+<th>Removes</th>
+<th>Keeps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Botream Server</strong></td>
+<td>The program, the <code>BotreamServer</code> service and its firewall rule</td>
+<td><code>C:\ProgramData\Botream\Server</code> (settings and logs) and the SQL Server database</td>
+</tr>
+<tr>
+<td><strong>Botream Agent</strong></td>
+<td>The program, the <code>BotreamAgent</code> service, the browser extension policy and the automatic sign-in that the installation set up</td>
+<td>The agent&#39;s settings and identity, <code>C:\ProgramData\Botream\agent.json</code> and <code>identity.dat</code></td>
+</tr>
+</tbody></table>
+</div><p>Because the settings, the database and the agent identity stay, a reinstallation finds them unchanged.</p>
+<p>To remove Botream completely, also delete <code>C:\ProgramData\Botream</code> on the server and the agent machines, and drop the database in SQL Server. Back them up first if you might need them again.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="install-extension"><span>Previous</span>Install the browser extension</a>
+      <a class="next" href="editor"><span>Next</span>The task editor</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#before-you-upgrade">Before you upgrade</a></li><li class="d2"><a href="#upgrade-the-server">Upgrade the server</a></li><li class="d2"><a href="#update-agents">Update agents</a></li><li class="d3"><a href="#offer-a-newer-agent-without-upgrading-the-server">Offer a newer agent without upgrading the server</a></li><li class="d3"><a href="#turn-automatic-updates-off">Turn automatic updates off</a></li><li class="d3"><a href="#update-an-agent-by-hand">Update an agent by hand</a></li><li class="d3"><a href="#same-version-number">Same version number</a></li><li class="d2"><a href="#back-up">Back up</a></li><li class="d3"><a href="#back-up-the-database">Back up the database</a></li><li class="d3"><a href="#agent-machines">Agent machines</a></li><li class="d2"><a href="#move-or-restore-the-server">Move or restore the server</a></li><li class="d2"><a href="#uninstall">Uninstall</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

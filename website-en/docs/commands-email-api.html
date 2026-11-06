@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email &amp; API commands · Botream Docs</title>
+<meta name="description" content="Reference of the Email &amp; API commands: mail, restapi.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands" open><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api" aria-current="page">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Email &amp; API commands</h1>
+      <p class="lead"><a href="#mail"><code>mail</code></a> · <a href="#restapi"><code>restapi</code></a></p><section class="command" id="mail">
+<h2 id="mail-heading"><code>mail</code> <span class="command-label">Mail</span></h2>
+<p>Sends email and works with a mailbox (IMAP): read lists messages as records; their Id is what saveattachments, move, delete and markread take. send uses the mail settings of the Botream server unless --smtp names another server. The account of a mailbox (or of --smtp) comes from a vault credential (--vault, --credential) or is typed in (--username, --password; the password is then stored in the task as plain text — prefer a credential).</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="mail-send"><code>--action:send</code></h5>
+<p>Sends a message. Without --smtp it goes out with the mail settings of the Botream server (Administration → Settings → Mail (SMTP)), so only --to, --subject and --body are needed. With --smtp it goes through that server with its own account. A failed send is not repeated by --retry once the server may have taken the message.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--to</code> <span class="req">required</span></td><td>text</td><td></td><td>Recipients, separated by , or ;</td></tr>
+<tr><td><code>--subject</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--body</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--attachment</code></td><td>text</td><td></td><td>File paths, separated by , or ; A file on the agent machine.</td></tr>
+<tr><td><code>--cc</code></td><td>text</td><td></td><td>Copy recipients, separated by , or ;</td></tr>
+<tr><td><code>--bcc</code></td><td>text</td><td></td><td>Blind copy recipients, separated by , or ;</td></tr>
+<tr><td><code>--replyto</code></td><td>text</td><td></td><td>Address that replies go to, when not the sender</td></tr>
+<tr><td><code>--bodytype</code></td><td>one of <code>text</code>, <code>html</code></td><td><code>text</code></td><td></td></tr>
+<tr><td><code>--priority</code></td><td>one of <code>low</code>, <code>normal</code>, <code>high</code></td><td><code>normal</code></td><td>Importance shown by mail programs</td></tr>
+<tr><td><code>--from</code></td><td>text</td><td></td><td>Sender address, e.g. bot@company.com or &quot;Robot &lt;bot@company.com&gt;&quot;. Without --smtp: the sender address of the server's mail settings when empty</td></tr>
+<tr><td><code>--smtp</code></td><td>text</td><td></td><td>Your own SMTP server, e.g. smtp.gmail.com or smtp.office365.com. Leave empty to send with the mail settings of the Botream server</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td></td><td>With --smtp: 587 (STARTTLS, usual), 465 (TLS) or 25 (internal relays)</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>With --smtp: The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead; leave all empty for a relay that takes mail without signing in</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code>, <code>none</code></td><td></td><td>With --smtp: password: sign in with the credential or --username/--password; none: send without signing in (relays); oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off. When not set: password when --credential or --username is set, otherwise none</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-read"><code>--action:read</code></h5>
+<p>Messages of a folder, newest first, as a list of records (Id, From, FromName, To, Cc, Subject, Date, Body, HtmlBody, IsRead, Attachments).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Only unread messages</td></tr>
+<tr><td><code>--from</code></td><td>text</td><td></td><td>Only messages whose sender contains this</td></tr>
+<tr><td><code>--to</code></td><td>text</td><td></td><td>Only messages whose recipients contain this</td></tr>
+<tr><td><code>--subject</code></td><td>text</td><td></td><td>Only messages whose subject contains this</td></tr>
+<tr><td><code>--body</code></td><td>text</td><td></td><td>Only messages whose text contains this</td></tr>
+<tr><td><code>--since</code></td><td>any value</td><td></td><td>Only messages received on or after this date</td></tr>
+<tr><td><code>--before</code></td><td>any value</td><td></td><td>Only messages received before this date</td></tr>
+<tr><td><code>--hasattachments</code></td><td>true / false</td><td></td><td>true: only messages with attachments; false: only messages without</td></tr>
+<tr><td><code>--max</code></td><td>number</td><td><code>50</code></td><td>At most this many messages</td></tr>
+<tr><td><code>--markread</code></td><td>true / false</td><td><code>false</code></td><td>Mark the returned messages as read</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-count"><code>--action:count</code></h5>
+<p>Number of messages in a folder that match the same filters as read (default: the unread ones).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Only unread messages</td></tr>
+<tr><td><code>--from</code></td><td>text</td><td></td><td>Only messages whose sender contains this</td></tr>
+<tr><td><code>--to</code></td><td>text</td><td></td><td>Only messages whose recipients contain this</td></tr>
+<tr><td><code>--subject</code></td><td>text</td><td></td><td>Only messages whose subject contains this</td></tr>
+<tr><td><code>--body</code></td><td>text</td><td></td><td>Only messages whose text contains this</td></tr>
+<tr><td><code>--since</code></td><td>any value</td><td></td><td>Only messages received on or after this date</td></tr>
+<tr><td><code>--before</code></td><td>any value</td><td></td><td>Only messages received before this date</td></tr>
+<tr><td><code>--hasattachments</code></td><td>true / false</td><td></td><td>true: only messages with attachments; false: only messages without</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-folders"><code>--action:folders</code></h5>
+<p>The full names of the mail folders of the account (e.g. INBOX, Archive/2024), as a list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-saveattachments"><code>--action:saveattachments</code></h5>
+<p>Saves the attachments of a message into a folder; --output receives the list of files.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--id</code> <span class="req">required</span></td><td>any value</td><td></td><td>Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder for the files (existing files are kept; a number is added to the name) A folder on the agent machine.</td></tr>
+<tr><td><code>--filter</code></td><td>text</td><td><code>*</code></td><td>File name pattern, e.g. *.pdf</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-move"><code>--action:move</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--id</code> <span class="req">required</span></td><td>any value</td><td></td><td>Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)</td></tr>
+<tr><td><code>--target</code> <span class="req">required</span></td><td>text</td><td></td><td>Mail folder to move the message to, e.g. Processed</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-delete"><code>--action:delete</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--id</code> <span class="req">required</span></td><td>any value</td><td></td><td>Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-markread"><code>--action:markread</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">required</span></td><td>text</td><td></td><td>IMAP server, e.g. imap.gmail.com or outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>number</td><td><code>993</code></td><td>993 for TLS (usual), 143 for STARTTLS or unencrypted</td></tr>
+<tr><td><code>--vault</code></td><td>text</td><td></td><td>Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it</td></tr>
+<tr><td><code>--credential</code></td><td>any value</td><td></td><td>The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret). Or type in --username and --password instead</td></tr>
+<tr><td><code>--username</code></td><td>text</td><td></td><td>The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)</td></tr>
+<tr><td><code>--security</code></td><td>one of <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for the mail server before giving up</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers</td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off</td></tr>
+<tr><td><code>--tenant</code></td><td>text</td><td></td><td>oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id</td></tr>
+<tr><td><code>--mailbox</code></td><td>text</td><td></td><td>oauth2: the address whose mailbox is used (send: the --from address when empty)</td></tr>
+<tr><td><code>--folder</code></td><td>text</td><td><code>INBOX</code></td><td>Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)</td></tr>
+<tr><td><code>--id</code> <span class="req">required</span></td><td>any value</td><td></td><td>Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)</td></tr>
+<tr><td><code>--read</code></td><td>true / false</td><td><code>true</code></td><td>false marks the message as unread</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;smtp.gmail.com&quot;</span> <span class="tok-param">--port:</span>587 <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--from:</span><span class="tok-str">&quot;bot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--cc:</span><span class="tok-str">&quot;manager@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Report&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reportContent$</span> <span class="tok-param">--bodytype:</span>html <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--to:</span><span class="tok-str">&quot;team@company.com; boss@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Done&quot;</span> <span class="tok-param">--body:</span><span class="tok-str">&quot;All invoices are booked&quot;</span> <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;mail.company.com&quot;</span> <span class="tok-param">--port:</span>465 <span class="tok-param">--username:</span><span class="tok-str">&quot;robot@company.com&quot;</span> <span class="tok-param">--password:</span><span class="tok-str">&quot;app-password&quot;</span> <span class="tok-param">--from:</span><span class="tok-str">&quot;robot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--replyto:</span><span class="tok-str">&quot;help@company.com&quot;</span> <span class="tok-param">--priority:</span>high <span class="tok-param">--subject:</span><span class="tok-str">&quot;Test&quot;</span> <span class="tok-param">--body:</span><span class="tok-str">&quot;Typed-in account&quot;</span></code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>read <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--since:</span><span class="tok-var">$yesterday$</span> <span class="tok-param">--hasattachments:</span>true <span class="tok-param">--max:</span>20 <span class="tok-param">--output:</span>messages
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>count <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--output:</span>unreadCount
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>folders <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--output:</span>folders
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Inbox&quot;</span> <span class="tok-param">--filter:</span><span class="tok-str">&quot;*.pdf&quot;</span> <span class="tok-param">--output:</span>files
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>move <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--target:</span><span class="tok-str">&quot;Processed&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>markread <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span></code></pre>
+</section>
+<section class="command" id="restapi">
+<h2 id="restapi-heading"><code>restapi</code> <span class="command-label">REST API</span></h2>
+<p>Makes an HTTP request; the response is stored as a record variable.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--url</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--query</code></td><td>text</td><td></td><td>Query string as comma-separated name=value pairs, e.g. page=1,search=$term$ (URL-encoded for you)</td></tr>
+<tr><td><code>--headers</code></td><td>text</td><td></td><td>Comma-separated Key=Value pairs</td></tr>
+<tr><td><code>--body</code></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--bodytype</code></td><td>one of <code>json</code>, <code>xml</code>, <code>text</code>, <code>formdata</code>, <code>urlencoded</code></td><td><code>json</code></td><td></td></tr>
+<tr><td><code>--file</code></td><td>text</td><td></td><td>File to upload (formdata) A file on the agent machine.</td></tr>
+<tr><td><code>--saveto</code></td><td>text</td><td></td><td>Download: save the response to this file instead of reading it (the record then has File; an error answer stays in Body) A file on the agent machine.</td></tr>
+<tr><td><code>--credential</code></td><td>$variable$</td><td></td><td></td></tr>
+<tr><td><code>--authtype</code></td><td>one of <code>basic</code>, <code>bearer</code>, <code>apikey</code></td><td></td><td></td></tr>
+<tr><td><code>--apikey</code></td><td>text</td><td><code>X-API-Key</code></td><td>API key header name</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr>
+<tr><td><code>--followredirects</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="restapi-get"><code>--action:get</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-post"><code>--action:post</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-put"><code>--action:put</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-delete"><code>--action:delete</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-patch"><code>--action:patch</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-head"><code>--action:head</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="restapi-options"><code>--action:options</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/orders&quot;</span> <span class="tok-param">--query:</span><span class="tok-str">&quot;status=open,page=1&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders[0].customer.name&quot;</span> <span class="tok-param">--output:</span>name</code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json,Authorization=Bearer <span class="tok-var">$token$</span>&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$jsonBody$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>put <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$updateData$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Authorization=Bearer <span class="tok-var">$token$</span>&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>patch <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$patchData$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/upload&quot;</span> <span class="tok-param">--bodytype:</span>formdata <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://secure-api.com/data&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$apiCred$</span> <span class="tok-param">--authtype:</span>basic <span class="tok-param">--body:</span><span class="tok-var">$payload$</span> <span class="tok-param">--output:</span>response</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-files-folders"><span>Previous</span>Files &amp; Folders commands</a>
+      <a class="next" href="commands-scripts-programs"><span>Next</span>Scripts &amp; Programs commands</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#mail">mail</a></li><li class="d2"><a href="#restapi">restapi</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

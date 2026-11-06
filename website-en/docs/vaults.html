@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaults and credentials · Botream Docs</title>
+<meta name="description" content="Vaults keep the user names and passwords your tasks sign in with: passwords are encrypted, never shown to anyone, and handed to an agent only while it runs a task that needs them.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults" aria-current="page">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Vaults and credentials</h1>
+      <p>Vaults keep the user names and passwords your tasks sign in with: passwords are encrypted, never shown to anyone, and handed to an agent only while it runs a task that needs them.</p>
+<h2 id="vaults-and-credentials"><a class="anchor" href="#vaults-and-credentials" aria-hidden="true">#</a>Vaults and credentials</h2>
+<ul>
+<li>A <strong>vault</strong> groups credentials, for example <em>Production</em> or <em>Test systems</em>.</li>
+<li>A <strong>credential</strong> lives in a vault and has a <strong>Name</strong>, a <strong>Username</strong>, a <strong>Password</strong> and a <strong>Description</strong>. Tasks refer to it by vault name and credential name.</li>
+</ul>
+<p>Open <strong>Vaults</strong> to see the vaults you can use. Select a vault on the left to list its credentials with their username and the time they were last updated. The password column always shows dots.</p>
+<h2 id="create-vaults-and-credentials"><a class="anchor" href="#create-vaults-and-credentials" aria-hidden="true">#</a>Create vaults and credentials</h2>
+<p>Only administrators create and change vaults and credentials.</p>
+<ol>
+<li>Click <strong>New vault</strong>, enter a name and a description, and save.</li>
+<li>Select the vault and click <strong>New credential</strong>.</li>
+<li>Enter the <strong>Name</strong> (tasks use it; quotes and backticks are not allowed), the <strong>Username</strong>, the <strong>Password</strong> and an optional <strong>Description</strong>, then click <strong>Create</strong>.</li>
+</ol>
+<p>To change a credential, open its menu and choose <strong>Edit or replace password</strong>. Leave <strong>Password</strong> empty to keep the stored one. The vault&#39;s own menu offers <strong>Rename or describe</strong> and <strong>Delete vault</strong>.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Deleting a vault deletes all its credentials. Deleting a credential, or renaming it or its vault, makes the tasks that use it fail until you update them.</p>
+</blockquote>
+<h2 id="who-can-use-a-vault"><a class="anchor" href="#who-can-use-a-vault" aria-hidden="true">#</a>Who can use a vault</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Manage vaults</strong> (Admin by default)</td>
+<td>Every vault: create, change and delete vaults and credentials, and grant access.</td>
+</tr>
+<tr>
+<td><strong>Use every vault</strong> (Developer by default)</td>
+<td>Use every vault: see credential names and usernames, and run tasks that read them.</td>
+</tr>
+<tr>
+<td><strong>Run tasks</strong> without the two above (Runner by default)</td>
+<td>Use only the vaults granted to them or to one of their roles.</td>
+</tr>
+<tr>
+<td>None of them (User by default)</td>
+<td>No access.</td>
+</tr>
+</tbody></table>
+</div><p>To grant access, select the vault and click <strong>Access</strong> (<strong>Manage vaults</strong> only). In the <strong>Access to</strong> <em>vault</em> drawer, click <strong>Add role or user</strong>, choose a role or a user and keep <strong>Use</strong> ticked, then click <strong>Save</strong>. An empty list means only users with <strong>Manage vaults</strong> or <strong>Use every vault</strong> can use the vault. A user with several roles can use the vaults granted to any of them.</p>
+<p>A grant always means <em>use</em>: tasks started by that role or user may read the vault&#39;s credentials. Nobody but an administrator can add, change or delete credentials, and nobody can view a stored password.</p>
+<h2 id="use-a-credential-in-a-task"><a class="anchor" href="#use-a-credential-in-a-task" aria-hidden="true">#</a>Use a credential in a task</h2>
+<p>Read a credential into a variable with <code>set --type:credential</code>, then use its <code>Username</code> and <code>Password</code> properties:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>erp <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span><span class="tok-str">&quot;Production&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;ERP Bot&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://erp.example.com/login&quot;</span> <span class="tok-param">--output:</span>web
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='user']&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$erp.Username$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='password']&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$erp.Password$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@type='submit']&quot;</span></code></pre>
+<p>In the properties panel, the <strong>vault</strong> and <strong>credential</strong> fields offer pickers with the vaults and credentials you can use.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> On the <strong>Vaults</strong> page, the copy button next to a credential copies the matching <code>set --type:credential</code> line to the clipboard.</p>
+</blockquote>
+<p>Commands that take a credential variable, such as <a href="commands-email-api#mail">mail</a>, accept it directly, for example <code>--credential:$mailbox$</code>.</p>
+<h3 id="email-accounts"><a class="anchor" href="#email-accounts" aria-hidden="true">#</a>Email accounts</h3>
+<p>The <a href="commands-email-api#mail">mail</a> command asks for its account itself: choose the <strong>vault</strong> and the <strong>credential</strong> in the properties panel (they are shown with the required fields), and it signs in with that credential&#39;s user name and password. There is no separate <code>set</code> line, and the password never appears in the task:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;smtp.gmail.com&quot;</span> <span class="tok-param">--port:</span>587 <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--from:</span><span class="tok-str">&quot;robot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;team@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Report&quot;</span> <span class="tok-param">--body:</span><span class="tok-str">&quot;The report is attached&quot;</span> <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\Reports\daily.pdf&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>read <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--output:</span>messages</code></pre>
+<p>Store the mail address (or the account&#39;s user name) as the credential&#39;s user name. Gmail, Outlook.com and Yahoo do not accept the normal password from programs: turn on 2-step verification for the account and store an <strong>app password</strong> instead. Microsoft 365 mailboxes where password sign-in is switched off use <code>--authtype:oauth2</code> with an app registration; see <a href="commands-email-api#mail">mail</a>. A relay server that takes mail without signing in needs no credential (<code>--authtype:none</code>). <code>mail --action:send</code> without <code>--smtp</code> needs no account at all: the Botream server sends the message with its own <strong>Mail (SMTP)</strong> settings under <strong>Administration → Settings</strong>.</p>
+<p>If the server refuses the sign-in, the error says so and the command is not repeated by <code>--retry</code>, because repeated failures can lock the account.</p>
+<h3 id="looping-over-e-mails"><a class="anchor" href="#looping-over-e-mails" aria-hidden="true">#</a>Looping over e-mails</h3>
+<p>To handle e-mails one by one, use a <a href="commands-loop#loop">loop</a> of the type <strong>mail</strong> (<em>Loop · Mail</em> in the command palette, or type &quot;email loop&quot; in Ctrl+K). It takes the same account, folder and filters as <code>mail --action:read</code> — vault and credential pickers, server suggestions, unread, from, to, subject, text, since, before, with attachments, at most — and runs its commands once per matching message, newest first. The loop variable is the current message, a record with <code>Id</code>, <code>From</code>, <code>FromName</code>, <code>To</code>, <code>Cc</code>, <code>Subject</code>, <code>Date</code>, <code>Body</code>, <code>HtmlBody</code>, <code>IsRead</code> and <code>Attachments</code> (the variable picker offers them as <code>$msg.Subject$</code> and so on). Inside, pass <code>--id:$msg.Id$</code> to the mail actions that work on one message:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>mail <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--unread:</span>true <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--hasattachments:</span>true <span class="tok-param">--variable:</span>msg <span class="tok-param">--index:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$i$</span>: <span class="tok-var">$msg.Subject$</span> from <span class="tok-var">$msg.FromName$</span>&quot;</span>
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--id:</span><span class="tok-var">$msg.Id$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Invoices&quot;</span> <span class="tok-param">--filter:</span><span class="tok-str">&quot;*.pdf&quot;</span>
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>move <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--id:</span><span class="tok-var">$msg.Id$</span> <span class="tok-param">--target:</span><span class="tok-str">&quot;Processed&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>The messages are read once, when the loop starts (at most <code>--max</code>, 50 by default); messages that arrive while the loop runs wait for the next run.</li>
+<li><code>--markread:true</code> marks <strong>all</strong> the messages read as soon as they are read, before the first round. To mark a message read only after it was handled, leave <code>--markread</code> off and end the round with <code>mail --action:markread --id:$msg.Id$</code>: a message whose round fails then stays unread and is picked up again by the next run.</li>
+<li>When the account, folder or filters are wrong, the error points at the loop&#39;s line, as do the log lines and the debugger (a breakpoint on the loop stops there twice: before the messages are read and before the first round).</li>
+<li>Any agent that can run <code>mail --action:read</code> runs the loop; only <code>--index</code> needs the current agent.</li>
+</ul>
+<h3 id="when-the-password-is-read"><a class="anchor" href="#when-the-password-is-read" aria-hidden="true">#</a>When the password is read</h3>
+<p>The agent asks the server for the credential when the <code>set --type:credential</code> command runs. The server hands it over only if:</p>
+<ul>
+<li>the agent is running that execution and the execution is running, and</li>
+<li>the user who started the run may use the vault. For a scheduled or triggered run, that is the schedule&#39;s or trigger&#39;s owner: the user who created it, or who last changed what it runs (see <a href="schedules">Schedules</a> and <a href="triggers">Triggers</a>).</li>
+</ul>
+<p>Otherwise the command fails with a message such as <em>The user who started the execution has no access to vault &#39;Production&#39;</em>.</p>
+<h2 id="cyberark"><a class="anchor" href="#cyberark" aria-hidden="true">#</a>CyberArk</h2>
+<p>If your organization keeps its passwords in CyberArk, create a <strong>CyberArk</strong> vault: its credentials store no password, only where CyberArk finds the account. Each time a task reads such a credential, the Botream server fetches the password from the CyberArk <strong>Central Credential Provider</strong> (CCP, the AIMWebService REST API) and hands it to the agent running the task, exactly like a Botream credential. Agents never connect to CyberArk, and Botream does not cache CyberArk passwords: every read asks CyberArk again, so a rotated password is used right away.</p>
+<p>Tasks do not change: <code>set --type:credential --vault:&quot;CyberArk ERP&quot; --credential:&quot;ERP Bot&quot;</code> and the vault and credential fields of <a href="commands-email-api#mail">mail</a> work the same for both vault types, and access grants work the same too.</p>
+<h3 id="what-to-set-up-in-cyberark"><a class="anchor" href="#what-to-set-up-in-cyberark" aria-hidden="true">#</a>What to set up in CyberArk</h3>
+<p>Ask your CyberArk administrator for:</p>
+<ol>
+<li><strong>An application</strong> (Applications in the PVWA), for example <code>Botream</code>. Its <strong>Application ID</strong> is what Botream sends.</li>
+<li><strong>Application authentication</strong> for it:<ul>
+<li><strong>Allowed machines</strong>: the address of the <strong>Botream server</strong> (not the agents: only the server calls CyberArk).</li>
+<li><strong>Certificate authentication</strong> (recommended): a client certificate issued to the Botream server, given to you as a PFX (.pfx/.p12) file with its private key and password. Other methods (OS user, path, hash) do not apply, because Botream calls the web service over the network.</li>
+</ul>
+</li>
+<li><strong>Safe permissions</strong>: the application and the <strong>Credential Provider user</strong> of the CCP (usually <code>Prov_&lt;server&gt;</code>) must be members of each safe Botream reads, with <em>Retrieve accounts</em> (and <em>List accounts</em> to use queries).</li>
+<li>The address of the <strong>Central Credential Provider</strong> web service, for example <code>https://ccp.company.local</code>. If the web service requires client certificates (IIS <em>Require SSL</em> and client certificates), the PFX above is the one to use.</li>
+</ol>
+<h3 id="create-a-cyberark-vault"><a class="anchor" href="#create-a-cyberark-vault" aria-hidden="true">#</a>Create a CyberArk vault</h3>
+<ol>
+<li>Click <strong>New vault</strong>, choose <strong>CyberArk</strong> under <strong>Where the passwords are kept</strong>, and enter a name.</li>
+<li><strong>Central Credential Provider address</strong>: the base address, such as <code>https://ccp.company.local</code>. Botream adds <code>/AIMWebService/api/Accounts</code>.</li>
+<li><strong>Application ID</strong>: as set in CyberArk.</li>
+<li><strong>Client certificate</strong>: click <strong>Upload certificate</strong>, choose the PFX file and enter its password. After saving, the form shows only the certificate&#39;s subject and expiry date (for example <em>Installed: CN=botream-server · expires 10/12/2027</em>); the file and its password are never shown again. Use <strong>Replace certificate</strong> or <strong>Remove</strong> to change it.</li>
+<li><strong>Verify the TLS certificate</strong> stays on. If the provider&#39;s certificate comes from an internal CA, paste that CA&#39;s certificate (PEM) into <strong>CA certificate</strong> or click <strong>Load from file</strong> (.pem, .crt or .cer). Turn verification off only for a test system.</li>
+<li><strong>Timeout (seconds)</strong> (default 30) limits how long Botream waits for an answer. <strong>Vault connection timeout</strong> is CCP&#39;s <code>ConnectionTimeout</code> (how long the provider waits for the CyberArk Vault); leave it empty for the provider&#39;s default.</li>
+<li>Under <strong>Test connection</strong>, enter a <strong>Safe</strong> and an <strong>Object</strong> (account name) the application may read and click <strong>Test connection</strong>. On success you see <em>OK: CyberArk returned the account of user svc_rpa</em>; the password is never shown.</li>
+</ol>
+<p>The vault list shows a <strong>CyberArk</strong> tag next to CyberArk vaults. A vault&#39;s type can be changed only while it has no credentials.</p>
+<h3 id="add-a-cyberark-credential"><a class="anchor" href="#add-a-cyberark-credential" aria-hidden="true">#</a>Add a CyberArk credential</h3>
+<p>Select the CyberArk vault, click <strong>New credential</strong> and enter:</p>
+<ul>
+<li><strong>Name</strong>: the name tasks use.</li>
+<li><strong>How CyberArk finds the account</strong>: <strong>Safe and object</strong> (the <strong>Safe</strong>, the <strong>Object</strong> — the account&#39;s name in CyberArk — and optionally the <strong>Folder</strong>, default <em>Root</em>), or <strong>Query</strong> in CCP query syntax, for example <code>Safe=RPA;UserName=svc_rpa</code>.</li>
+<li><strong>Username</strong> (optional): leave empty to use the user name CyberArk returns; fill it in to always use this one.</li>
+</ul>
+<p>Click <strong>Test</strong> to fetch the account: the result shows <em>OK</em> with the user name, never the password. The credential list shows where each account is in CyberArk instead of the password dots.</p>
+<h3 id="when-cyberark-refuses"><a class="anchor" href="#when-cyberark-refuses" aria-hidden="true">#</a>When CyberArk refuses</h3>
+<p>The server calls <code>GET {address}/AIMWebService/api/Accounts?AppID=…&amp;Safe=…&amp;Folder=…&amp;Object=…</code> (or <code>&amp;Query=…</code>) with the client certificate, and a <code>Reason</code> such as <em>Botream execution 1234</em> that appears in CyberArk&#39;s audit. If CyberArk does not return the password, the <code>set</code> command (or the mail command) fails with a message saying why, and the test buttons show the same:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CyberArk has no such account (<code>APPAP004E</code>)</td>
+<td>The safe, folder and object names; that the application and the provider user are members of the safe.</td>
+</tr>
+<tr>
+<td>Several CyberArk accounts match</td>
+<td>Make the query more specific.</td>
+</tr>
+<tr>
+<td>CyberArk did not accept the Application ID</td>
+<td>The Application ID exists, is enabled and may use the safe.</td>
+</tr>
+<tr>
+<td>CyberArk refused this Botream server</td>
+<td>The application&#39;s allowed machines include the Botream server; certificate authentication matches the uploaded certificate.</td>
+</tr>
+<tr>
+<td>Client certificate problem</td>
+<td>The web service requires a client certificate, or does not trust the uploaded one; the PFX password.</td>
+</tr>
+<tr>
+<td>The certificate of the provider is not trusted</td>
+<td>Add the CA certificate of the provider&#39;s certificate to the vault.</td>
+</tr>
+<tr>
+<td>No answer in time / cannot be reached</td>
+<td>The address, the firewall between the Botream server and the CCP, the timeouts.</td>
+</tr>
+<tr>
+<td>This address is not a Central Credential Provider</td>
+<td>The address: enter the base address only (Botream adds the path).</td>
+</tr>
+</tbody></table>
+</div><h3 id="security"><a class="anchor" href="#security" aria-hidden="true">#</a>Security</h3>
+<ul>
+<li>The connection settings, including the client certificate and its password, are stored encrypted (AES-256-GCM) like Botream passwords, and only the certificate&#39;s subject and expiry are ever shown.</li>
+<li>CyberArk passwords are not stored in Botream and are not cached; they exist on the server only while being handed to the agent.</li>
+<li>Every read is audited (<em>Credential access</em> with the provider, or <em>Credential access failed</em> with the reason), and so is every test (<em>Vault connection test</em>, <em>Credential test</em>) — never with a password.</li>
+<li>The agent masks CyberArk passwords in logs like any other credential.</li>
+</ul>
+<h2 id="how-passwords-are-protected"><a class="anchor" href="#how-passwords-are-protected" aria-hidden="true">#</a>How passwords are protected</h2>
+<ul>
+<li><strong>Encrypted at rest</strong> with AES-256-GCM. The key is set on the server at installation; back it up with the server, because stored passwords cannot be read without it. See <a href="upgrade-backup">Upgrade and backup</a>.</li>
+<li><strong>Never shown</strong>: no page and no API returns a password, not even to administrators. A password can only be replaced.</li>
+<li><strong>Masked in logs</strong>: the agent replaces every password it has read with <code>***</code> in log lines, error messages, the error variable of a catch and task outputs. The variables shown in <a href="running-tasks#failure-details">failure details</a> and in the debugger are masked too.</li>
+<li><strong>Sent only while running</strong>: agents receive a password only during the run that asks for it.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> Use HTTPS between the server, browsers and agents in production, so credentials never cross the network in plain text. See <a href="install-server">Install the server</a>.</p>
+</blockquote>
+<h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Audit</h2>
+<p>Every vault and credential change, every grant change and every attempt to read a credential is recorded in the <a href="monitoring#audit-log">audit log</a>, without the password:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Vault create / update / delete</td>
+<td>A vault is created, renamed or described, or deleted.</td>
+</tr>
+<tr>
+<td>Vault permissions change</td>
+<td>The access list of a vault is saved.</td>
+</tr>
+<tr>
+<td>Credential create / update / delete</td>
+<td>A credential is created, changed or deleted.</td>
+</tr>
+<tr>
+<td>Credential access</td>
+<td>An agent read a credential for a run.</td>
+</tr>
+<tr>
+<td>Credential access denied</td>
+<td>A run asked for a credential it may not use.</td>
+</tr>
+<tr>
+<td>Credential access failed</td>
+<td>CyberArk did not return the password of a credential (with the reason).</td>
+</tr>
+<tr>
+<td>Vault connection test / Credential test</td>
+<td>A CyberArk connection or credential was tested from the vault forms.</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="inbox"><span>Previous</span>Inbox and human tasks</a>
+      <a class="next" href="performance"><span>Next</span>Performance measurement</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#vaults-and-credentials">Vaults and credentials</a></li><li class="d2"><a href="#create-vaults-and-credentials">Create vaults and credentials</a></li><li class="d2"><a href="#who-can-use-a-vault">Who can use a vault</a></li><li class="d2"><a href="#use-a-credential-in-a-task">Use a credential in a task</a></li><li class="d3"><a href="#email-accounts">Email accounts</a></li><li class="d3"><a href="#looping-over-e-mails">Looping over e-mails</a></li><li class="d3"><a href="#when-the-password-is-read">When the password is read</a></li><li class="d2"><a href="#cyberark">CyberArk</a></li><li class="d3"><a href="#what-to-set-up-in-cyberark">What to set up in CyberArk</a></li><li class="d3"><a href="#create-a-cyberark-vault">Create a CyberArk vault</a></li><li class="d3"><a href="#add-a-cyberark-credential">Add a CyberArk credential</a></li><li class="d3"><a href="#when-cyberark-refuses">When CyberArk refuses</a></li><li class="d3"><a href="#security">Security</a></li><li class="d2"><a href="#how-passwords-are-protected">How passwords are protected</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

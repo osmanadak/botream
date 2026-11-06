@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick start · Botream Docs</title>
+<meta name="description" content="This walkthrough takes you from a fresh installation to a first finished run: you sign in, check that an agent is online, build a small web task, run it and read its log.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start" aria-current="page">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Quick start</h1>
+      <p>This walkthrough takes you from a fresh installation to a first finished run: you sign in, check that an agent is online, build a small web task, run it and read its log.</p>
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start" aria-hidden="true">#</a>Before you start</h2>
+<p>You need:</p>
+<ul>
+<li>a running Botream Server and an administrator or developer account (<a href="install-server">Install the server</a>),</li>
+<li>a Botream Agent installed on the computer you are working on, connected to the server (<a href="install-agent">Install agents</a>),</li>
+<li>the Botream Element Capture extension in Chrome on that computer (<a href="install-extension">Install the browser extension</a>).</li>
+</ul>
+<blockquote class="callout tip"><p><strong>Tip:</strong> For your first task, build and run on the same computer. Element capture always works through the agent on the computer where your browser is, and the <code>messagebox</code> command in this example opens on the agent&#39;s screen.</p>
+</blockquote>
+<h2 id="1-sign-in"><a class="anchor" href="#1-sign-in" aria-hidden="true">#</a>1. Sign in</h2>
+<p>Open the web app at <code>http://&lt;server-name&gt;:&lt;port&gt;</code> (port 3000 unless your administrator chose another one), enter your <strong>Username</strong> and <strong>Password</strong> and click <strong>Sign in</strong>.</p>
+<p>You land on the <strong>Dashboard</strong>. The <strong>Agents online</strong> figure and the <strong>Agents</strong> card show which robots are connected right now.</p>
+<h2 id="2-check-that-the-agent-is-online"><a class="anchor" href="#2-check-that-the-agent-is-online" aria-hidden="true">#</a>2. Check that the agent is online</h2>
+<p>On the agent computer, the Botream Agent icon sits in the notification area. Hover over it: the tooltip should read <strong>Botream Agent · Connected</strong>. Clicking the icon opens the agent&#39;s dashboard with the server, the agent name and its recent runs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tooltip / status</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Connected</strong></td>
+<td>Nothing, you are ready.</td>
+</tr>
+<tr>
+<td><strong>Waiting for administrator approval</strong></td>
+<td>An administrator approves the agent under <strong>Administration → Agents</strong> (<strong>Approve</strong>).</td>
+</tr>
+<tr>
+<td><strong>Refused: …</strong></td>
+<td>The server address or registration token is wrong, or the agent was rejected or deactivated. See <a href="install-agent#troubleshooting">Install agents</a>.</td>
+</tr>
+<tr>
+<td><strong>Disconnected, retrying</strong></td>
+<td>The server cannot be reached. Check the address and the network.</td>
+</tr>
+</tbody></table>
+</div><p>Administrators also see every agent, its status and its version under <strong>Administration → Agents</strong>.</p>
+<p>If the agent was installed as a workstation, only its owner and people with <strong>Manage agents</strong> may capture and run tasks on it. An agent manager makes you its owner with <strong>Set owner…</strong> in the agent&#39;s actions menu on that page (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</p>
+<h2 id="3-create-a-task"><a class="anchor" href="#3-create-a-task" aria-hidden="true">#</a>3. Create a task</h2>
+<ol>
+<li>In the sidebar, open <strong>Tasks</strong>.</li>
+<li>Stay in the <strong>Local</strong> view. Local is your own workspace: new tasks start here and nobody else sees them until you push them. <strong>Public</strong> shows the pushed versions that schedules and other users run.</li>
+<li>Optionally select a folder on the left; the task is created in it.</li>
+<li>Click <strong>New task</strong>, keep <strong>Blank task</strong>, enter a <strong>Name</strong> (for example <code>Quick start</code>) and click <strong>Create and open</strong>.</li>
+</ol>
+<p>The <strong>New task</strong> dialog can also start the task from a ready-made template (<strong>From a template</strong>) or open it with the AI Task Generator (<strong>Describe it to AI</strong>); see <a href="#start-from-a-template">Start from a template</a> below.</p>
+<p>The editor opens. The toolbar shows the task name with the tag <strong>Local · never pushed</strong>.</p>
+<p>The editor has three panels:</p>
+<ul>
+<li><strong>Left:</strong> <strong>COMMANDS</strong> (the command palette, with <strong>Search commands</strong>) and <strong>VARIABLES</strong>.</li>
+<li><strong>Centre:</strong> the task, as <strong>Blocks</strong> or as <strong>Code</strong> (the task language as text). Both views show the same task.</li>
+<li><strong>Right:</strong> <strong>PROPERTIES</strong> of the selected command.</li>
+</ul>
+<p>See <a href="editor">The task editor</a> for everything the editor can do.</p>
+<h2 id="4-add-the-commands"><a class="anchor" href="#4-add-the-commands" aria-hidden="true">#</a>4. Add the commands</h2>
+<p>The task opens a web page, reads its heading, writes it to the log and shows it in a message box.</p>
+<h3 id="open-the-browser"><a class="anchor" href="#open-the-browser" aria-hidden="true">#</a>Open the browser</h3>
+<ol>
+<li>In <strong>COMMANDS</strong>, search for <code>browser</code> and click <strong>Browser</strong> (or drag it into the task).</li>
+<li>In <strong>PROPERTIES</strong>, set <strong>Action</strong> to <code>open</code>, <strong>URL</strong> to <code>https://example.com</code> and <strong>Output</strong> to <code>page</code>.</li>
+</ol>
+<p>The <strong>Output</strong> variable <code>page</code> is how later commands refer to this browser.</p>
+<h3 id="read-the-heading-with-capture"><a class="anchor" href="#read-the-heading-with-capture" aria-hidden="true">#</a>Read the heading with Capture</h3>
+<ol>
+<li>Open <code>https://example.com</code> in a Chrome tab on your computer. Capture picks the element in your own browser, not in the one the task opens.</li>
+<li>Add a <strong>Capture</strong> command. Set <strong>Action</strong> to <code>gettext</code>, <strong>Browser</strong> to <code>$page$</code> and <strong>Output</strong> to <code>heading</code>.</li>
+<li>Click <strong>Capture</strong> next to <strong>Selector</strong>. The dialog says <strong>Switch to Chrome and click the element</strong>.</li>
+<li>Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading <strong>Example Domain</strong>. The click does not reach the page, and <strong>Esc</strong> asks whether to cancel the capture.</li>
+<li>Back in the editor, if several ways to find the element were found, pick one (the first is marked <strong>Recommended</strong>) and click <strong>Use selected</strong>.</li>
+</ol>
+<p><strong>Selector</strong> is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer; the agent you last captured with in this browser (or your own workstation) is already selected.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Capture needs the Botream Agent tray app on this computer and the Botream Element Capture extension in Chrome. If the dialog reports a problem, see <a href="install-extension#troubleshooting">Install the browser extension</a>.</p>
+</blockquote>
+<h3 id="log-and-show-the-result"><a class="anchor" href="#log-and-show-the-result" aria-hidden="true">#</a>Log and show the result</h3>
+<ol>
+<li>Add a <strong>Log</strong> command with <strong>Message</strong> <code>The heading is: $heading$</code>.</li>
+<li>Add a <strong>Message box</strong> command with <strong>Title</strong> <code>Quick start</code> and <strong>Message</strong> <code>The page heading is: $heading$</code>.</li>
+</ol>
+<p>Type <code>$</code> in a field, or use its variable button, to insert a variable.</p>
+<h3 id="the-same-task-as-code"><a class="anchor" href="#the-same-task-as-code" aria-hidden="true">#</a>The same task as code</h3>
+<p>Switch the centre panel to <strong>Code</strong> to see the task in the task language. You can also type or paste it there instead of building it block by block:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com&quot;</span> <span class="tok-param">--output:</span>page
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$page$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--output:</span>heading
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The heading is: <span class="tok-var">$heading$</span>&quot;</span>
+<span class="tok-cmd">messagebox</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;Quick start&quot;</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The page heading is: <span class="tok-var">$heading$</span>&quot;</span></code></pre>
+<p>Your <strong>Selector</strong> may differ from <code>//h1</code>: it is whatever you chose in the capture dialog. The language is described in <a href="dsl">The task language</a>; every command and parameter is in the <a href="commands">command reference</a>, for example <a href="commands-web#browser">browser</a>, <a href="commands-web#capture">capture</a>, <a href="commands-messages-logs#log">log</a> and <a href="commands-messages-logs#messagebox">messagebox</a>.</p>
+<h2 id="5-save"><a class="anchor" href="#5-save" aria-hidden="true">#</a>5. Save</h2>
+<p>Click <strong>Save</strong> (or press <strong>Ctrl+S</strong>). The message <strong>Saved to your local copy</strong> confirms it.</p>
+<p>Saving writes your local copy only; it does not create a version. While a required field is empty or a line has an error, the toolbar shows <strong>To complete</strong> or <strong>Problems</strong> instead of <strong>No problems</strong> and saving is blocked. Click the indicator to jump to the command concerned.</p>
+<h2 id="6-run"><a class="anchor" href="#6-run" aria-hidden="true">#</a>6. Run</h2>
+<ol>
+<li>Click <strong>Run</strong> in the toolbar. <strong>Run</strong> is disabled while you have unsaved changes: agents run the saved local copy.</li>
+<li>In the dialog, keep <strong>Any available agent</strong> or choose your agent under <strong>Agent</strong>, then click <strong>Run</strong>.</li>
+</ol>
+<p>While the task runs, the page shows <strong>Running Quick start</strong> with the agent&#39;s name and the elapsed time. On the agent computer:</p>
+<ul>
+<li>a browser opens <code>https://example.com</code>,</li>
+<li>a small progress panel shows the current command,</li>
+<li>the message box appears. <strong>The run waits until you click OK</strong>, so switch to it and confirm.</li>
+</ul>
+<p>When the task ends, a notification reports <strong>Quick start completed</strong> (or <strong>failed</strong>, with the error). <strong>Cancel</strong> in the running card stops the task on the agent.</p>
+<h2 id="7-read-the-execution-log"><a class="anchor" href="#7-read-the-execution-log" aria-hidden="true">#</a>7. Read the execution log</h2>
+<p>Click <strong>Watch the live log</strong> while the task runs, or open <strong>Executions</strong> in the sidebar and click the run.</p>
+<p>The execution page shows the agent, start time, duration, who started it and the inputs and outputs, then the log. Filter it by level (<strong>Info +</strong>, <strong>Warnings</strong>, <strong>Errors</strong>, <strong>Debug</strong>) or search it; <strong>Follow</strong> keeps the newest line in view while a run is live. Your <strong>Log</strong> line <code>The heading is: Example Domain</code> is there.</p>
+<p>If a run fails, the page also shows the failing line, a screenshot of the agent&#39;s screen and the variables at that moment. See <a href="running-tasks">Running tasks</a> and <a href="debugging">Debugging</a>.</p>
+<h2 id="8-push-the-task"><a class="anchor" href="#8-push-the-task" aria-hidden="true">#</a>8. Push the task</h2>
+<p>Your task exists only in your local workspace. To publish it, so that schedules and other users can run it:</p>
+<ol>
+<li>Click <strong>Push</strong> in the editor toolbar.</li>
+<li>Optionally describe the change under <strong>What changed?</strong>.</li>
+<li>Click <strong>Push as version 1</strong>.</li>
+</ol>
+<p>The task becomes public as version 1. Later, to change a public task, you <strong>Pull</strong> it (which locks it for others), edit and save your local copy, and push it again as the next version. See <a href="versions">Versions and workspaces</a>.</p>
+<h2 id="start-from-a-template"><a class="anchor" href="#start-from-a-template" aria-hidden="true">#</a>Start from a template</h2>
+<p>You do not have to start from an empty page. Botream comes with templates: complete, commented tasks for common jobs that you adapt instead of building from scratch.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Template</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Save PDF attachments of unread e-mails</strong></td>
+<td>Reads unread e-mails with attachments (<a href="commands-email-api#mail">mail</a> <code>read</code>), saves their PDF files into a folder and marks the e-mails as read.</td>
+</tr>
+<tr>
+<td><strong>Type Excel rows into a web form</strong></td>
+<td>Reads a sheet (<a href="commands-data#excel">excel</a> <code>readrange</code>) and fills in a web form for every row.</td>
+</tr>
+<tr>
+<td><strong>Extract invoice fields from PDFs with AI</strong></td>
+<td>Reads every PDF in a folder with <a href="commands-ai#ai">ai</a> <code>extract</code> and writes the fields into an Excel report.</td>
+</tr>
+<tr>
+<td><strong>Copy a web page table into Excel</strong></td>
+<td>Reads an HTML table (<a href="commands-web#capture">capture</a> <code>gettable</code>) and writes it into an Excel file.</td>
+</tr>
+<tr>
+<td><strong>Monthly sales summary from Excel</strong></td>
+<td>Reads a sales sheet, calculates every row&#39;s revenue with a formula (<a href="commands-variables#datatable">datatable</a> <code>addcolumn</code>), totals it per region (<code>groupby</code>) and writes the summary and the grand total (<code>aggregate</code>) into an Excel report.</td>
+</tr>
+<tr>
+<td><strong>Collect search results from several pages into Excel</strong></td>
+<td>Reads every search result page after page with the <a href="web-automation#extracting-data-from-lists-and-multiple-pages">Extract data wizard</a> (<a href="commands-web#capture">capture</a> <code>extract</code>) and writes them into an Excel file.</td>
+</tr>
+<tr>
+<td><strong>Process work queue items</strong></td>
+<td>Takes the items of a <a href="queues">work queue</a> one at a time, completing or failing each one in a <code>try</code>/<code>catch</code>.</td>
+</tr>
+<tr>
+<td><strong>Daily report e-mail about yesterday</strong></td>
+<td>Works out yesterday&#39;s date (<a href="commands-variables#datetime">datetime</a>), finds that day&#39;s report files and sends a summary e-mail.</td>
+</tr>
+<tr>
+<td><strong>Archive files older than N days</strong></td>
+<td>Moves the files of a folder that have not changed for a number of days into an archive folder.</td>
+</tr>
+<tr>
+<td><strong>Ask for approval of a large amount</strong></td>
+<td>Asks a person in the <a href="inbox">Inbox</a> (<a href="commands-flow-control#humantask">humantask</a>) to approve a payment above a limit.</td>
+</tr>
+</tbody></table>
+</div><p>To use one:</p>
+<ol>
+<li>Click <strong>New task</strong> on the <strong>Tasks</strong> page and choose <strong>From a template</strong>, or click <strong>Start from a template</strong> in an empty task.</li>
+<li>Filter the cards by category (<strong>Email</strong>, <strong>Excel &amp; data</strong>, <strong>Web</strong>, <strong>Documents &amp; AI</strong>, <strong>Files</strong>, <strong>Work queues</strong>, <strong>Approvals</strong>) and click a template. The right side shows <strong>To fill in before the first run</strong> and a preview of its <strong>Blocks</strong> or <strong>Code</strong>.</li>
+<li>In the dialog, click <strong>Create and open</strong> (the name and description are filled in from the template and can be changed). In the editor, click <strong>Use template</strong> or double-click the card; the commands replace the empty task, and <strong>Ctrl+Z</strong> takes them back.</li>
+</ol>
+<p>Then fill in what the template needs:</p>
+<ul>
+<li><strong>Inputs:</strong> folders, files, addresses and limits are <code>input</code> declarations with example defaults at the top of the task. Change the defaults, or give the values when you run or schedule the task.</li>
+<li><strong>Accounts:</strong> mail blocks name the vault <code>Mail</code> and the credential <code>Robot mailbox</code>. Choose your own vault and credential in the properties of each mail block (see <a href="vaults">Vaults</a>), and the mail server of your provider.</li>
+<li><strong>Elements:</strong> a comment starting with <strong>CAPTURE THIS</strong> stands before every web step whose element you must pick. Select the step under it and click <strong>Capture</strong> in its properties: the selector in the template is only an example.</li>
+</ul>
+<p>The empty task also offers <strong>Generate with AI</strong>, which opens the <a href="ai">AI Task Generator</a>, and three tips: drag commands from the palette or press <strong>Ctrl+K</strong>, capture elements with the <strong>Capture</strong> button, and debug step by step with breakpoints (<strong>F9</strong>).</p>
+<h2 id="next-steps"><a class="anchor" href="#next-steps" aria-hidden="true">#</a>Next steps</h2>
+<ul>
+<li><a href="schedules">Schedule the task</a> to run unattended.</li>
+<li>Learn the <a href="dsl">task language</a> and <a href="variables">variables</a>.</li>
+<li>Automate <a href="web-automation">web applications</a> and <a href="desktop-automation">desktop programs</a>.</li>
+<li>Let the <a href="recorder">recorder</a> or the <a href="ai">AI features</a> write the first draft for you.</li>
+<li>Keep secrets in <a href="vaults">vaults</a> rather than in tasks.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="./"><span>Previous</span>Botream documentation</a>
+      <a class="next" href="install-server"><span>Next</span>Install the server</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#before-you-start">Before you start</a></li><li class="d2"><a href="#1-sign-in">1. Sign in</a></li><li class="d2"><a href="#2-check-that-the-agent-is-online">2. Check that the agent is online</a></li><li class="d2"><a href="#3-create-a-task">3. Create a task</a></li><li class="d2"><a href="#4-add-the-commands">4. Add the commands</a></li><li class="d3"><a href="#open-the-browser">Open the browser</a></li><li class="d3"><a href="#read-the-heading-with-capture">Read the heading with Capture</a></li><li class="d3"><a href="#log-and-show-the-result">Log and show the result</a></li><li class="d3"><a href="#the-same-task-as-code">The same task as code</a></li><li class="d2"><a href="#5-save">5. Save</a></li><li class="d2"><a href="#6-run">6. Run</a></li><li class="d2"><a href="#7-read-the-execution-log">7. Read the execution log</a></li><li class="d2"><a href="#8-push-the-task">8. Push the task</a></li><li class="d2"><a href="#start-from-a-template">Start from a template</a></li><li class="d2"><a href="#next-steps">Next steps</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

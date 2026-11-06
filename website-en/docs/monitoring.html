@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring and administration · Botream Docs</title>
+<meta name="description" content="Botream shows what your robots are doing as it happens, keeps a record of every security-relevant action, and cleans up old history on its own; this page covers the dashboard, system health, the audit log and retention.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring" aria-current="page">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Monitoring and administration</h1>
+      <p>Botream shows what your robots are doing as it happens, keeps a record of every security-relevant action, and cleans up old history on its own; this page covers the dashboard, system health, the audit log and retention.</p>
+<h2 id="dashboard"><a class="anchor" href="#dashboard" aria-hidden="true">#</a>Dashboard</h2>
+<p>The <strong>Dashboard</strong> is the first page after sign-in. It updates live whenever a run starts or ends, so you do not need to refresh it.</p>
+<ul>
+<li>Stat cards: <strong>Running now</strong>, <strong>Last 24 hours</strong>, <strong>Success rate</strong>, <strong>Average run time</strong> and <strong>Agents online</strong> (with the time of the next scheduled run).</li>
+<li><strong>Runs per day</strong>: completed, failed and stopped runs.</li>
+<li><strong>Agents</strong>: every agent with its live state and the task it is running, linked to the run.</li>
+<li><strong>Trend</strong>: success rate and average duration per day.</li>
+<li><strong>Recent runs</strong> and <strong>Most failures</strong>.</li>
+<li><strong>Selector health</strong>: how captured elements behaved in recent runs.</li>
+</ul>
+<p>Choose <strong>7 days</strong>, <strong>14 days</strong> or <strong>30 days</strong> at the top right. For a card-by-card description, see <a href="running-tasks#dashboard-overview">Running tasks</a>.</p>
+<p>For a single run, open it from <strong>Executions</strong> to follow its live log and see its failure details. For a single agent, see the <strong>Agents</strong> card here or <strong>Administration → Agents</strong>; see <a href="agents">Agents</a>.</p>
+<h2 id="system-health"><a class="anchor" href="#system-health" aria-hidden="true">#</a>System health</h2>
+<p><strong>Administration → System health</strong> (<strong>See system health</strong> permission) checks the parts of Botream Server every 10 seconds; <strong>Check now</strong> checks at once. A banner sums up the result: <em>All systems are working</em>, <em>Some parts need attention</em> or <em>The database is unreachable</em>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Card</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SQL Server</strong></td>
+<td>Whether the database answers, and its response time.</td>
+</tr>
+<tr>
+<td><strong>Scheduler</strong></td>
+<td>Whether schedules can fire, its last error, and the number of <strong>Active schedules</strong>.</td>
+</tr>
+<tr>
+<td><strong>API server</strong></td>
+<td><strong>Uptime</strong>, <strong>Node.js</strong> version, <strong>Platform</strong> and <strong>Process id</strong>.</td>
+</tr>
+<tr>
+<td><strong>Load &amp; connections</strong></td>
+<td><strong>CPU (one core)</strong>, <strong>Heap</strong>, <strong>Memory (RSS)</strong>, <strong>Event loop delay</strong>, <strong>Agents connected</strong> and <strong>Browsers watching</strong> (open web app pages receiving live updates).</td>
+</tr>
+</tbody></table>
+</div><p>Each component shows <strong>Healthy</strong>, <strong>Degraded</strong>, <strong>Down</strong> or <strong>Disabled</strong>.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> When the scheduler is down (usually because the database cannot be reached), schedules do not fire until it recovers, which it does by itself. Everything else keeps working. See <a href="schedules#when-the-scheduler-is-not-working">Schedules</a>.</p>
+</blockquote>
+<blockquote class="callout tip"><p><strong>Tip:</strong> For a load balancer or an external monitoring tool, the server also answers a minimal health check that needs no sign-in. See <a href="api">API</a>.</p>
+</blockquote>
+<h2 id="audit-log"><a class="anchor" href="#audit-log" aria-hidden="true">#</a>Audit log</h2>
+<p><strong>Administration → Audit log</strong> (<strong>See the audit log</strong> permission) lists security-relevant actions, newest first: sign-ins, changes, credential use and administration.</p>
+<p>Each entry shows <strong>When</strong>, the <strong>Action</strong>, the <strong>User</strong> (or <em>system</em>), the <strong>Target</strong> (for example <em>Vault #3</em>), a <strong>Summary</strong> of its details and the <strong>IP address</strong>. Expand an entry to see all its details. Failed and denied actions are highlighted in red, deletions and deactivations in amber.</p>
+<h3 id="filters"><a class="anchor" href="#filters" aria-hidden="true">#</a>Filters</h3>
+<ul>
+<li><strong>Search id, details or IP</strong>: matches the target&#39;s id, the details text or the IP address.</li>
+<li><strong>Any action</strong>: one action type.</li>
+<li><strong>Any target</strong>: one target type, such as <em>User</em>, <em>Vault</em> or <em>Execution</em>.</li>
+<li>A date range.</li>
+</ul>
+<h3 id="what-is-logged"><a class="anchor" href="#what-is-logged" aria-hidden="true">#</a>What is logged</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sign-in</td>
+<td>Login success, Login failed (with the reason), Logout, Refresh token reuse detected</td>
+</tr>
+<tr>
+<td>Users and roles</td>
+<td>User create, User update, User deactivate, Role create, Role update, Role delete, Directory test</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td>Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release, Task documentation update</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (<code>stoptask</code>/<code>pausetask</code>/<code>resumetask --name</code>)</td>
+</tr>
+<tr>
+<td>Inbox</td>
+<td>Human task complete</td>
+</tr>
+<tr>
+<td>Schedules</td>
+<td>Schedule create, Schedule update, Schedule delete, Schedule run now</td>
+</tr>
+<tr>
+<td>Triggers</td>
+<td>Trigger create, Trigger update, Trigger delete, Trigger token renew</td>
+</tr>
+<tr>
+<td>Vaults</td>
+<td>Vault create / update / delete, Vault permissions change, Vault connection test, Credential create / update / delete, Credential test, Credential access, Credential access denied, Credential access failed</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td>Queue create, Queue update, Queue delete</td>
+</tr>
+<tr>
+<td>Global values</td>
+<td>Global value create, Global value update, Global value delete</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete</td>
+</tr>
+<tr>
+<td>Settings and license</td>
+<td>Settings update, Mail test, Retention run, License upload</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Business unit create / update / delete</td>
+</tr>
+<tr>
+<td>AI and self-healing</td>
+<td>AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss</td>
+</tr>
+</tbody></table>
+</div><p>Audit entries never contain passwords, tokens or other secret values. A changed secret setting, such as the SMTP password, appears as <em>(changed)</em>. The AI Task Generator&#39;s entries (AI generate task, AI refine recording) show under <strong>usage</strong> how many tokens the request used (prompt, cached and answer).</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> To find out who used a credential, filter <strong>Any action</strong> by <em>Credential access</em> and search for the vault or credential name.</p>
+</blockquote>
+<h2 id="retention"><a class="anchor" href="#retention" aria-hidden="true">#</a>Retention</h2>
+<p>Botream deletes old history automatically. Administrators set the periods in <a href="settings">Settings</a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Keep execution history for</strong></td>
+<td>90 days</td>
+<td>Finished executions older than this are deleted with their logs and failure details. 0 keeps them forever.</td>
+</tr>
+<tr>
+<td><strong>Keep audit log for</strong></td>
+<td>0 (forever)</td>
+<td>Audit entries older than this are deleted. 0 keeps them forever; otherwise at least 30 days.</td>
+</tr>
+</tbody></table>
+</div><p>The cleanup runs every 6 hours. To run it at once, click <strong>Clean up now</strong> on the <strong>Executions</strong> card of the Settings page and confirm; the result tells you how many executions, log lines and audit entries were deleted. Running executions are never deleted.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Deleted history cannot be restored. Back up the database if you need older records; see <a href="upgrade-backup">Upgrade and backup</a>.</p>
+</blockquote>
+<p>To keep the database smaller, you can also turn off <strong>Keep debug log lines</strong>: Debug lines sent by agents are then neither stored nor streamed, while info, warnings and errors are always kept.</p>
+<h2 id="selector-health"><a class="anchor" href="#selector-health" aria-hidden="true">#</a>Selector health</h2>
+<p><strong>Selector health</strong> (<strong>Edit tasks</strong> permission) shows how the element commands of recent runs found their elements: healthy, found by a fallback, healed, drifting or broken. Drifting selectors still work, but their element changed: re-capture them before they break. A daily email report can be sent to the addresses in <strong>Daily selector health report</strong> under <a href="settings#notifications">Notifications</a>.</p>
+<p>See <a href="finding-elements">Finding elements reliably</a> for the full page and what to do about each status.</p>
+<h2 id="other-administration-pages"><a class="anchor" href="#other-administration-pages" aria-hidden="true">#</a>Other administration pages</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Purpose</th>
+<th>See</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Users</strong>, <strong>Roles</strong></td>
+<td>Accounts and their roles</td>
+<td><a href="users-roles">Users and roles</a></td>
+</tr>
+<tr>
+<td><strong>Agents</strong></td>
+<td>Approve, retire and group agents; install agents</td>
+<td><a href="agents">Agents</a></td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Platform-wide configuration</td>
+<td><a href="settings">Settings</a></td>
+</tr>
+<tr>
+<td><strong>Performance</strong></td>
+<td>Work done and time saved</td>
+<td><a href="performance">Performance measurement</a></td>
+</tr>
+<tr>
+<td><strong>Licenses</strong></td>
+<td>The license in force, the seats in use and the server key</td>
+<td><a href="licenses">Licenses</a></td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="licenses"><span>Previous</span>Licenses</a>
+      <a class="next" href="commands"><span>Next</span>Command reference</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#dashboard">Dashboard</a></li><li class="d2"><a href="#system-health">System health</a></li><li class="d2"><a href="#audit-log">Audit log</a></li><li class="d3"><a href="#filters">Filters</a></li><li class="d3"><a href="#what-is-logged">What is logged</a></li><li class="d2"><a href="#retention">Retention</a></li><li class="d2"><a href="#selector-health">Selector health</a></li><li class="d2"><a href="#other-administration-pages">Other administration pages</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

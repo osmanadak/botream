@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messages &amp; Logs commands · Botream Docs</title>
+<meta name="description" content="Reference of the Messages &amp; Logs commands: comment, log, logtofile, messagebox, prompt.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands" open><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs" aria-current="page">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Messages &amp; Logs commands</h1>
+      <p class="lead"><a href="#comment"><code>comment</code></a> · <a href="#log"><code>log</code></a> · <a href="#logtofile"><code>logtofile</code></a> · <a href="#messagebox"><code>messagebox</code></a> · <a href="#prompt"><code>prompt</code></a></p><section class="command" id="comment">
+<h2 id="comment-heading"><code>comment</code> <span class="command-label">Comment</span></h2>
+<p>Descriptive comment; has no effect on execution.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--text</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">comment</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;This section handles the login process&quot;</span></code></pre>
+</section>
+<section class="command" id="log">
+<h2 id="log-heading"><code>log</code> <span class="command-label">Log</span></h2>
+<p>Writes a log entry.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--message</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--level</code></td><td>one of <code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code></td><td><code>info</code></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Processing started&quot;</span> <span class="tok-param">--level:</span>info
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Value is: <span class="tok-var">$myVar$</span>&quot;</span> <span class="tok-param">--level:</span>debug</code></pre>
+</section>
+<section class="command" id="logtofile">
+<h2 id="logtofile-heading"><code>logtofile</code> <span class="command-label">Log to file</span></h2>
+<p>Writes a line of text to a file on the agent machine.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>Log file path A file on the agent machine.</td></tr>
+<tr><td><code>--text</code> <span class="req">required</span></td><td>text</td><td></td><td>Text to write (variables allowed)</td></tr>
+<tr><td><code>--timestamp</code></td><td>true / false</td><td><code>false</code></td><td>Prefix the line with the current date and time</td></tr>
+<tr><td><code>--timestampformat</code></td><td>text</td><td><code>yyyy-MM-dd HH:mm:ss</code></td><td>Date/time format for --timestamp</td></tr>
+<tr><td><code>--append</code></td><td>true / false</td><td><code>true</code></td><td>Add to the end of the file; false overwrites it</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">logtofile</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Logs\orders.log&quot;</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Order <span class="tok-var">$orderNo$</span> booked&quot;</span> <span class="tok-param">--timestamp:</span>true
+<span class="tok-cmd">logtofile</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Logs\summary.txt&quot;</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Run started&quot;</span> <span class="tok-param">--append:</span>false</code></pre>
+</section>
+<section class="command" id="messagebox">
+<h2 id="messagebox-heading"><code>messagebox</code> <span class="command-label">Message box</span></h2>
+<p>Displays a message dialog on the agent machine.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--title</code></td><td>text</td><td><code>Message Box</code></td><td></td></tr>
+<tr><td><code>--message</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--buttons</code></td><td>one of <code>ok</code>, <code>yesno</code>, <code>okcancel</code>, <code>yesnocancel</code></td><td><code>ok</code></td><td></td></tr>
+<tr><td><code>--autoclose</code></td><td>number</td><td></td><td>Close automatically after this many seconds; the answer is then &quot;timeout&quot;</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">messagebox</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;Confirmation&quot;</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Continue processing?&quot;</span> <span class="tok-param">--buttons:</span>yesno <span class="tok-param">--output:</span>userChoice</code></pre>
+</section>
+<section class="command" id="prompt">
+<h2 id="prompt-heading"><code>prompt</code> <span class="command-label">Prompt</span></h2>
+<p>Asks the person at the agent machine for a value: text, a password, a number, one of a list of choices, or a file or folder. Cancelling the dialog fails the command (handle it with try/catch).</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--title</code></td><td>text</td><td><code>Botream</code></td><td></td></tr>
+<tr><td><code>--message</code> <span class="req">required</span></td><td>text</td><td></td><td>The question shown above the input</td></tr>
+<tr><td><code>--type</code></td><td>one of <code>text</code>, <code>password</code>, <code>number</code>, <code>choice</code>, <code>file</code>, <code>folder</code></td><td><code>text</code></td><td>password is hidden while typed and masked in logs; file and folder offer a Browse button</td></tr>
+<tr><td><code>--options</code></td><td>any value</td><td></td><td>The choices of --type:choice: a list variable or comma-separated values</td></tr>
+<tr><td><code>--default</code></td><td>any value</td><td></td><td>Value filled in when the dialog opens</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">prompt</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;Order&quot;</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Which order number?&quot;</span> <span class="tok-param">--output:</span>orderNo
+<span class="tok-cmd">prompt</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Unit?&quot;</span> <span class="tok-param">--type:</span>choice <span class="tok-param">--options:</span><span class="tok-str">&quot;kg, lt, pcs&quot;</span> <span class="tok-param">--default:</span>kg <span class="tok-param">--output:</span>unit
+<span class="tok-cmd">prompt</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Report file&quot;</span> <span class="tok-param">--type:</span>file <span class="tok-param">--output:</span>reportPath</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-wait-delay"><span>Previous</span>Wait &amp; Delay commands</a>
+      <a class="next" href="commands-web"><span>Next</span>Web commands</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#comment">comment</a></li><li class="d2"><a href="#log">log</a></li><li class="d2"><a href="#logtofile">logtofile</a></li><li class="d2"><a href="#messagebox">messagebox</a></li><li class="d2"><a href="#prompt">prompt</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

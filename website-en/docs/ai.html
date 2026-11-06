@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI features · Botream Docs</title>
+<meta name="description" content="Botream can use a large language model to write tasks for you, explore a web application and capture its elements, clean up recordings, read documents inside a running task and explain why a run failed. All of these use one model that an administrator sets up once for the whole platform.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai" aria-current="page">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>AI features</h1>
+      <p>Botream can use a large language model to write tasks for you, explore a web application and capture its elements, clean up recordings, read documents inside a running task and explain why a run failed. All of these use one model that an administrator sets up once for the whole platform.</p>
+<h2 id="setting-up-a-model"><a class="anchor" href="#setting-up-a-model" aria-hidden="true">#</a>Setting up a model</h2>
+<p>AI features stay off until an administrator enters a model under <strong>Administration → Settings</strong>, in the <strong>AI</strong> card. See <a href="settings#ai">AI settings</a> for the full reference.</p>
+<p>Botream talks to any service that offers an <strong>OpenAI-compatible chat completions API</strong>: a cloud provider such as OpenAI or NVIDIA build, or a model server on your own network. The Botream Server makes every call itself; agents and browsers never contact the model and never see the key.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What to enter</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>API base URL</strong></td>
+<td>The address of the API, without <code>/chat/completions</code>, for example <code>https://api.openai.com/v1</code> or <code>https://integrate.api.nvidia.com/v1</code></td>
+<td><code>https://integrate.api.nvidia.com/v1</code></td>
+</tr>
+<tr>
+<td><strong>API key</strong></td>
+<td>The key the provider gave you. Stored encrypted and never shown again.</td>
+<td>empty</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td>The model name exactly as the provider spells it</td>
+<td><code>nvidia/nemotron-3-super-120b-a12b</code></td>
+</tr>
+<tr>
+<td><strong>Timeout</strong></td>
+<td>How long to wait for one answer (30–1800 seconds)</td>
+<td>600 seconds</td>
+</tr>
+<tr>
+<td><strong>Maximum answer length</strong></td>
+<td>Upper limit of tokens the model may generate for one answer (256–65536)</td>
+<td>16384 tokens</td>
+</tr>
+<tr>
+<td><strong>Send failure screenshots to the model</strong></td>
+<td>Lets AI failure analysis include the screen picture of the failure</td>
+<td>off</td>
+</tr>
+<tr>
+<td><strong>Allow the ai command in tasks</strong></td>
+<td>Lets tasks send text, documents and pictures to the model with the <a href="commands-ai#ai">ai</a> command</td>
+<td>on</td>
+</tr>
+</tbody></table>
+</div><p>All three of <strong>API base URL</strong>, <strong>API key</strong> and <strong>Model</strong> must be filled in. Until they are, every AI feature answers with a message like &quot;The AI Task Generator is not set up: an administrator enters the API key under Administration → Settings → AI&quot;.</p>
+<h3 id="on-premise-models"><a class="anchor" href="#on-premise-models" aria-hidden="true">#</a>On-premise models</h3>
+<p>To keep all data inside your network, run a model server that exposes an OpenAI-compatible API on a machine the Botream Server can reach, and enter its address as <strong>API base URL</strong>. Botream sends requests to <code>&lt;API base URL&gt;/chat/completions</code> with the key as a bearer token.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> The <strong>API key</strong> field is required even when your own model server does not check keys. Enter any placeholder value in that case.</p>
+</blockquote>
+<h3 id="choosing-timeout-and-answer-length"><a class="anchor" href="#choosing-timeout-and-answer-length" aria-hidden="true">#</a>Choosing timeout and answer length</h3>
+<ul>
+<li>Free or busy endpoints can queue a request for minutes before they start answering. If you see timeouts, choose a faster model or raise <strong>Timeout</strong>.</li>
+<li>&quot;Thinking&quot; models spend part of <strong>Maximum answer length</strong> on reasoning before they write the answer. Keep the value generous; if answers come back cut off, raise it.</li>
+<li>Pictures (in the <code>ai</code> command, in failure screenshots and while exploring) need a model that reads images.</li>
+<li><strong>Cost of the task generator:</strong> a request sends the DSL rules and a one-line index of every command (the same each time, so OpenAI bills it at its cached rate after the first request), then the full reference of only the commands the request points at (core commands such as <code>set</code>, <code>if</code> and <code>loop</code> always; <code>excel</code> for <em>Excel</em>, <code>browser</code> and <code>capture</code> for <em>web site</em>, <code>mail</code> for <em>e-posta</em>…). A repair round adds the reference of the commands the answer used. The tokens each request used (prompt, cached and answer) are in the audit log entries <code>AI_GENERATE_TASK</code> and <code>AI_REFINE_RECORDING</code> (under <strong>usage</strong>).</li>
+</ul>
+<h2 id="privacy-what-is-sent-where"><a class="anchor" href="#privacy-what-is-sent-where" aria-hidden="true">#</a>Privacy: what is sent where</h2>
+<p>Only the Botream Server talks to the model, and only for the features below. Every call is written to the audit log (<strong>Administration → Audit log</strong>) with the model and the sizes involved, never with the content.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What the model receives</th>
+<th>Audit action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AI Task Generator, <strong>Write the task</strong></td>
+<td>Your description; with <strong>Append to the task</strong>, also the task&#39;s current commands</td>
+<td><code>AI_GENERATE_TASK</code></td>
+</tr>
+<tr>
+<td>AI Task Generator, <strong>Explore in a browser</strong></td>
+<td>Your description and, for each step, the page address, title, its main visible text, the elements a person can use with their labels, and the browser&#39;s date; with <strong>Show the page to the model while exploring</strong> on, also a picture of the browser window. Values of password fields are never read.</td>
+<td><code>AI_EXPLORE</code></td>
+</tr>
+<tr>
+<td><strong>Improve with AI</strong> (recordings)</td>
+<td>The recorded commands, the goal and the names of variables the task already has. Passwords typed during a recording are not recorded.</td>
+<td><code>AI_REFINE_RECORDING</code></td>
+</tr>
+<tr>
+<td>The <code>ai</code> command</td>
+<td>The command&#39;s input text and file contents</td>
+<td><code>AI_TASK_COMMAND</code></td>
+</tr>
+<tr>
+<td>AI failure analysis</td>
+<td>The error, the failing command, the last 40 log lines, self-healing attempts and the variables, with values of secret-looking names (password, token, API key and similar) replaced by <code>***</code>; the screen picture only when <strong>Send failure screenshots to the model</strong> is on</td>
+<td><code>AI_ANALYZE_FAILURE</code></td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout warning"><p><strong>Warning:</strong> Screen pictures and task data can contain personal data. Leave <strong>Send failure screenshots to the model</strong> off, and consider turning <strong>Allow the ai command in tasks</strong> off, unless the model runs on your own servers or your provider agreement allows it.</p>
+</blockquote>
+<h2 id="ai-task-generator"><a class="anchor" href="#ai-task-generator" aria-hidden="true">#</a>AI Task Generator</h2>
+<p>Open a task you can edit (pulled into your local workspace, see <a href="versions">Versions</a>) and click <strong>AI Task Generator</strong> in the editor toolbar. Users with the <strong>Edit tasks</strong> permission (Developer by default) can use it. The dialog has two modes.</p>
+<h3 id="write-the-task"><a class="anchor" href="#write-the-task" aria-hidden="true">#</a>Write the task</h3>
+<p>The model writes the commands from your description.</p>
+<ol>
+<li>Select <strong>Write the task</strong>.</li>
+<li>Describe what the task should do, for example: &quot;Open <a href="https://shop.example.com" target="_blank" rel="noopener">https://shop.example.com</a>, search for the customer given as input, read the first 5 order numbers into a list and write them to C:\Reports\orders.txt&quot;.</li>
+<li>Choose <strong>Append to the task</strong> (the new commands are added and can use the variables the task already has) or <strong>Replace the task</strong>.</li>
+<li>Click <strong>Generate</strong> (or press Ctrl+Enter).</li>
+</ol>
+<p>Botream checks the generated code. If the model&#39;s first answer has errors, Botream asks it once to fix them. Valid code is inserted right away as one undo step (Ctrl+Z restores the previous state). If problems remain, the dialog lists them and you can click <strong>Insert into code anyway</strong>; the code goes into the code tab with the faulty lines marked.</p>
+<p>In this mode the model has never seen your application, so elements it cannot know get placeholder selectors. Replace them with the <strong>Capture</strong> button, or use <strong>Explore in a browser</strong> instead.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> While the model works, the dialog shows the elapsed time. After 30 seconds it notes that the AI service may be busy; <strong>Cancel</strong> stops waiting.</p>
+</blockquote>
+<h3 id="explore-in-a-browser"><a class="anchor" href="#explore-in-a-browser" aria-hidden="true">#</a>Explore in a browser</h3>
+<p>In this mode the model works in a real browser on an agent the way a person would. Every click and entry is captured with its real element, exactly as the <a href="recorder">recorder</a> captures it, and the steps are then turned into a structured task.</p>
+<p><strong>Requirements</strong></p>
+<ul>
+<li>The Botream Agent <strong>tray app</strong> must be running and connected on the machine. The Windows service alone cannot explore, because it has no desktop.</li>
+<li>If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically. Exploring uses the same agents you may capture on (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</li>
+<li>Only one exploration runs per agent at a time.</li>
+</ul>
+<p><strong>Starting</strong></p>
+<ol>
+<li>Select <strong>Explore in a browser (captures the elements)</strong>.</li>
+<li>Describe the task and enter the address in <strong>Start at</strong> (an <code>http</code> or <code>https</code> address).</li>
+<li>Click <strong>Start exploring</strong>.</li>
+</ol>
+<p>A visible browser opens on the agent with its own profile. The dialog shows the page title, a log of what the model thinks and does, and a counter of the steps taken. An exploration takes at most 40 steps.</p>
+<p><strong>What the model sees</strong></p>
+<p>At every step the agent reads the page the way a person sees it, and the model gets:</p>
+<ul>
+<li><strong>The elements a person can use now</strong>, numbered, each with the name a person reads for it: its label, or the text written next to it (also in table layouts), its placeholder, and the section, form or dialog it is in. Fields also show their state: value, required, read-only, the date format of date fields, and whether a menu or list is expanded or collapsed.</li>
+<li><strong>Frames and components:</strong> elements inside iframes (back-office applications often show their forms in one) and inside web components (open shadow roots) are listed like the others. Recorded steps keep the frame (<code>--frame</code>), so the finished task finds them again.</li>
+<li><strong>Only what can be used:</strong> links in a closed drawer menu, elements behind an open dialog and hidden elements are left out. Elements outside the visible area are listed after the visible ones, marked to scroll to.</li>
+<li><strong>Lists that open by script:</strong> dropdowns built by web frameworks, which are not real <code>select</code> lists, are recognised too. The model clicks them, then picks the option from the list that appears.</li>
+<li><strong>What each action changed:</strong> a new page, a dialog that opened, options that appeared, a field&#39;s new value, or <em>nothing visible changed</em>, so the model tries another way instead of repeating a click. The agent waits until the page stops changing (animations included) before it reads it.</li>
+<li><strong>Today&#39;s date and time</strong> as the browser has them, with its time zone and date format.</li>
+<li><strong>A picture of the browser</strong> with the element numbers drawn on it, when <strong>Show the page to the model while exploring</strong> is on under <strong>Administration → Settings → AI</strong> (on by default). Models that read images recognise pages far better. A model that only reads text refuses the picture; the exploration then goes on without pictures and says so in the log.</li>
+</ul>
+<p><strong>Values computed when the task runs</strong></p>
+<p>When the description asks for a value that depends on the day or on earlier steps, such as &quot;the date 2 days ago&quot; or &quot;the first day of this month&quot;, the model types the value for today and notes how it is worked out. The recorded step gets a comment such as <em>Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)</em>. Refining then writes the commands that compute it on every run (<code>set --type:datetime --value:now</code>, <code>datetime --action:adddays</code>, <code>datetime --action:format</code>), so the task never types a fixed date.</p>
+<p><strong>Taking part</strong></p>
+<p>The model stops and waits for you in three situations:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What you see</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A click that cannot be undone (labels such as Delete, Send, Submit, Approve, Pay, Buy)</td>
+<td>A warning with the planned click</td>
+<td><strong>Allow the click</strong>, or <strong>Record it without clicking</strong> (the step is kept in the task but not performed now)</td>
+</tr>
+<tr>
+<td>A login form</td>
+<td>A request to sign in</td>
+<td>Sign in by hand in the browser, then click <strong>Continue</strong>. The user name and password fields are recorded with <code>$login.Username$</code> and <code>$login.Password$</code>, so the finished task uses a <a href="vaults">vault</a> credential. The model never types passwords.</td>
+</tr>
+<tr>
+<td>A question (a captcha, a code sent to you, missing data)</td>
+<td>The model&#39;s question</td>
+<td>Type an answer, or do it yourself in the browser, then click <strong>Continue</strong></td>
+</tr>
+</tbody></table>
+</div><p>Every question also offers <strong>Stop here</strong>. A question that gets no answer within 15 minutes ends the exploration.</p>
+<p><strong>Stopping and the result</strong></p>
+<ul>
+<li><strong>Stop and use the steps so far</strong> ends the exploration at any time and keeps the recorded steps. Closing the dialog also stops it.</li>
+<li>When the exploration ends, the recorded steps are refined with AI at once (see the next section), with your description as the goal. You then choose between the recorded and the refined version.</li>
+<li>The browser on the agent is closed when the exploration ends.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> If the agent does not answer within 90 seconds for one step (offline, or the page did not load), the exploration fails with a message saying so.</p>
+</blockquote>
+<h2 id="recording-ai"><a class="anchor" href="#recording-ai" aria-hidden="true">#</a>Recording + AI</h2>
+<p>After you stop a <a href="recorder">recording</a>, the editor offers <strong>Insert as recorded</strong> or <strong>Improve with AI</strong>. With <strong>Improve with AI</strong> the model:</p>
+<ul>
+<li>removes noise such as double clicks, focus clicks before typing and needless scrolling;</li>
+<li>groups the commands into named steps;</li>
+<li>turns typed values into task inputs (the recorded value becomes the default) and repeats into a loop over a list input;</li>
+<li>computes values that depend on the day the task runs (a date 2 days ago, this month) instead of typing the recorded date;</li>
+<li>adds waits after page changes;</li>
+<li>replaces password steps with a credential variable.</li>
+</ul>
+<p>The model never changes or invents elements: every selector in the result must be one that was recorded. A result that breaks this rule, or does not validate, goes back to the model once; if it still has problems, they are listed and only the recording can be inserted. Both versions are shown side by side with the model&#39;s list of changes. Click <strong>Use the AI version</strong> to insert it.</p>
+<h2 id="the-ai-command"><a class="anchor" href="#the-ai-command" aria-hidden="true">#</a>The ai command</h2>
+<p>The <a href="commands-ai#ai">ai</a> command lets a task use the model while it runs: answer a question, pull fields out of a document or an email, or sort a text into categories. The agent sends the request to the Botream Server, which calls the model with the server&#39;s AI settings, so the key never reaches the robot.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Required</th>
+<th>Result in <code>--output</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ask</code></td>
+<td><code>--prompt</code></td>
+<td>Plain text</td>
+</tr>
+<tr>
+<td><code>extract</code></td>
+<td><code>--fields</code></td>
+<td>A record with one property per field</td>
+</tr>
+<tr>
+<td><code>classify</code></td>
+<td><code>--categories</code> (at least two)</td>
+<td>A record with <code>Label</code> (always one of the categories), <code>Confidence</code> (0 to 1) and <code>Reason</code></td>
+</tr>
+</tbody></table>
+</div><p>Common parameters: <code>--input</code> (text or any variable; records and lists are sent as JSON), <code>--file</code>, <code>--instructions</code> (extra guidance), <code>--timeout</code> (default 120 seconds), <code>--retry</code> and <code>--retryinterval</code>.</p>
+<h3 id="ask"><a class="anchor" href="#ask" aria-hidden="true">#</a>Ask</h3>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">file</span> <span class="tok-param">--action:</span>read <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\In\complaint.txt&quot;</span> <span class="tok-param">--output:</span>complaint
+<span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Summarize this complaint in two sentences&quot;</span> <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--output:</span>summary
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Summary: <span class="tok-var">$summary$</span>&quot;</span></code></pre>
+<h3 id="extract"><a class="anchor" href="#extract" aria-hidden="true">#</a>Extract</h3>
+<p>List the fields separated by commas. Each field can have a type: <code>:text</code> (default), <code>:number</code>, <code>:date</code>, <code>:boolean</code>, <code>:list</code> or <code>:table(...)</code> with its columns, for example <code>Lines:table(Description, Amount:number)</code>, which becomes a data table. A field the input does not contain is empty. Numbers written as <code>1.250,00 EUR</code> or <code>1,250.00</code> become 1250, and dates become date values.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;</span> <span class="tok-param">--instructions:</span><span class="tok-str">&quot;Amounts are in EUR&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$invoice.Total$</span>&gt;1000
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$invoice.InvoiceNo$</span> needs approval&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<h3 id="classify"><a class="anchor" href="#classify" aria-hidden="true">#</a>Classify</h3>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>classify <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--categories:</span><span class="tok-str">&quot;Invoice, Complaint, Order, Other&quot;</span> <span class="tok-param">--output:</span>kind
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$kind.Label$</span> (<span class="tok-var">$kind.Confidence$</span>): <span class="tok-var">$kind.Reason$</span>&quot;</span></code></pre>
+<h3 id="files-the-model-can-read"><a class="anchor" href="#files-the-model-can-read" aria-hidden="true">#</a>Files the model can read</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What is sent</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PDF</td>
+<td>Its text layer. Scanned PDFs have none: read them with the <a href="commands-data#document">document</a> command (OCR for pages without text), save the pages as pictures or use <code>ocr</code> first.</td>
+</tr>
+<tr>
+<td>Text files: .txt, .csv, .json, .xml, .html, .eml, .md, .log</td>
+<td>The text</td>
+</tr>
+<tr>
+<td>Pictures: .png, .jpg, .gif, .webp (up to 5 MB)</td>
+<td>The picture; needs a model that reads images</td>
+</tr>
+</tbody></table>
+</div><p>With both <code>--input</code> and <code>--file</code>, both are sent. Input longer than 200,000 characters is cut, with a warning in the log.</p>
+<h3 id="when-the-ai-command-fails"><a class="anchor" href="#when-the-ai-command-fails" aria-hidden="true">#</a>When the ai command fails</h3>
+<ul>
+<li>The step fails when <strong>Allow the ai command in tasks</strong> is off: &quot;The ai command is turned off under Administration → Settings → AI&quot;.</li>
+<li>An agent without a connection to the Botream Server cannot run the command.</li>
+<li>For <code>extract</code> and <code>classify</code>, Botream asks the model for JSON. If the answer is not valid JSON, it asks once more; if a <code>classify</code> answer is not one of the categories, the step fails.</li>
+<li>These are system errors, so <code>--retry</code> and <code>try</code>/<code>catch</code> apply. See <a href="error-handling">Error handling</a>.</li>
+</ul>
+<h2 id="ai-failure-analysis"><a class="anchor" href="#ai-failure-analysis" aria-hidden="true">#</a>AI failure analysis</h2>
+<p>When a run fails, its execution page shows the error, the screen picture and the variables at the moment of the failure (see <a href="debugging">Debugging</a>). With a model set up, the <strong>AI failure analysis</strong> card adds an explanation:</p>
+<ol>
+<li>Open the failed run from <strong>Executions</strong>.</li>
+<li>Click <strong>Analyze with AI</strong>.</li>
+</ol>
+<p>The model writes what happened, the likely cause and how to fix it, in your browser&#39;s language. The answer is stored with the run, so others see it too, together with the model and the time. <strong>Analyze again</strong> asks for a new answer. Users who run tasks or see all runs can use it on the runs they can see; only failed runs can be analyzed.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> AI can be wrong. Check the explanation before you act on it.</p>
+</blockquote>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="documentation"><span>Previous</span>Task documentation</a>
+      <a class="next" href="web-automation"><span>Next</span>Web automation</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#setting-up-a-model">Setting up a model</a></li><li class="d3"><a href="#on-premise-models">On-premise models</a></li><li class="d3"><a href="#choosing-timeout-and-answer-length">Choosing timeout and answer length</a></li><li class="d2"><a href="#privacy-what-is-sent-where">Privacy: what is sent where</a></li><li class="d2"><a href="#ai-task-generator">AI Task Generator</a></li><li class="d3"><a href="#write-the-task">Write the task</a></li><li class="d3"><a href="#explore-in-a-browser">Explore in a browser</a></li><li class="d2"><a href="#recording-ai">Recording + AI</a></li><li class="d2"><a href="#the-ai-command">The ai command</a></li><li class="d3"><a href="#ask">Ask</a></li><li class="d3"><a href="#extract">Extract</a></li><li class="d3"><a href="#classify">Classify</a></li><li class="d3"><a href="#files-the-model-can-read">Files the model can read</a></li><li class="d3"><a href="#when-the-ai-command-fails">When the ai command fails</a></li><li class="d2"><a href="#ai-failure-analysis">AI failure analysis</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

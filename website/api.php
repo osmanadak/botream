@@ -3,6 +3,10 @@
  * Demo request form: sends the visitor's request to the sales mailbox over SMTP.
  * Settings (SMTP host, account, password, recipient) live in api-config.php next to this file,
  * which is not kept in the repository; copy api-config.example.php to create it.
+ *
+ * Download counter: the download buttons link straight to the installers and, on a click, post to
+ * api.php?download=server|agent, which adds one to download-counts.txt;
+ * api.php?stats=<stats_key> shows the counts.
  */
 
 declare(strict_types=1);
@@ -16,6 +20,12 @@ function reply(int $status, array $body): void
     echo json_encode($body, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+/** One "file name=count" line per installer; .htaccess keeps it from being read directly. */
+const COUNTS_FILE = __DIR__ . '/download-counts.txt';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['download'])) record_download((string)$_GET['download']);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['stats'])) show_download_counts((string)$_GET['stats']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(405, ['ok' => false, 'error' => 'method']);
 
@@ -59,6 +69,64 @@ try {
 } catch (Throwable $error) {
     error_log('Botream demo form: ' . $error->getMessage());
     reply(502, ['ok' => false, 'error' => 'send']);
+}
+
+/** Counts a click on a download button, under the name of the newest installer of that kind. */
+function record_download(string $kind): void
+{
+    if (!in_array($kind, ['server', 'agent'], true)) reply(404, ['ok' => false, 'error' => 'download']);
+    $latest = json_decode((string)@file_get_contents(__DIR__ . '/downloads/latest.json'), true);
+    $fileName = basename((string)($latest[$kind]['fileName'] ?? ''));
+    if ($fileName === '') reply(404, ['ok' => false, 'error' => 'download']);
+
+    count_download($fileName);
+    http_response_code(204);
+    exit;
+}
+
+function count_download(string $fileName): void
+{
+    $file = @fopen(COUNTS_FILE, 'c+');
+    if (!$file) {
+        error_log('Botream downloads: cannot open ' . COUNTS_FILE);
+        return;
+    }
+    if (flock($file, LOCK_EX)) {
+        $counts = parse_counts((string)stream_get_contents($file));
+        $counts[$fileName] = ($counts[$fileName] ?? 0) + 1;
+        $lines = '';
+        foreach ($counts as $name => $count) $lines .= "{$name}={$count}\n";
+        rewind($file);
+        ftruncate($file, 0);
+        fwrite($file, $lines);
+        flock($file, LOCK_UN);
+    }
+    fclose($file);
+}
+
+function parse_counts(string $text): array
+{
+    $counts = [];
+    foreach (preg_split('/\R/', $text, -1, PREG_SPLIT_NO_EMPTY) as $line) {
+        [$name, $count] = array_pad(explode('=', $line, 2), 2, '0');
+        $counts[$name] = (int)$count;
+    }
+    return $counts;
+}
+
+/** The counts as plain text, for whoever has stats_key from api-config.php; anyone else sees nothing. */
+function show_download_counts(string $key): void
+{
+    $configFile = __DIR__ . '/api-config.php';
+    $expected = is_file($configFile) ? (string)((require $configFile)['stats_key'] ?? '') : '';
+    if ($expected === '' || !hash_equals($expected, $key)) reply(404, ['ok' => false, 'error' => 'not-found']);
+
+    $counts = parse_counts((string)@file_get_contents(COUNTS_FILE));
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    foreach ($counts as $name => $count) echo "{$name}: {$count}\n";
+    echo 'Total: ' . array_sum($counts) . "\n";
+    exit;
 }
 
 /** Sends a plain-text UTF-8 message with SMTP AUTH LOGIN (implicit TLS on 465, STARTTLS otherwise). */

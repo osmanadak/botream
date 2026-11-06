@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botream documentation · Botream Docs</title>
+<meta name="description" content="Botream is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./" aria-current="page">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Botream documentation</h1>
+      <p>Botream is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.</p>
+<h2 id="how-botream-fits-together"><a class="anchor" href="#how-botream-fits-together" aria-hidden="true">#</a>How Botream fits together</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Botream Server</strong></td>
+<td>The web app and its API, the scheduler, work queues, vaults, the audit log. Keeps everything in a SQL Server database.</td>
+<td>A Windows server, as the <code>BotreamServer</code> service</td>
+</tr>
+<tr>
+<td><strong>Web app</strong></td>
+<td>The task editor, runs and their logs, schedules, queues, vaults, administration.</td>
+<td>Any modern browser (served by the server)</td>
+</tr>
+<tr>
+<td><strong>Botream Agent</strong></td>
+<td>The robot: receives tasks from the server and runs them; also captures elements and records what you do.</td>
+<td>Each robot machine, as a tray app (with a desktop) or the <code>BotreamAgent</code> Windows service</td>
+</tr>
+<tr>
+<td><strong>Botream Element Capture</strong></td>
+<td>The Chrome/Edge extension that captures web elements and records clicks and typing in your browser.</td>
+<td>The browsers you build tasks in</td>
+</tr>
+<tr>
+<td><strong>SQL Server</strong></td>
+<td>The only external component: no Redis, no message broker.</td>
+<td>Your database server or the server machine</td>
+</tr>
+</tbody></table>
+</div><p>A task is a list of commands. You put it together in the editor — as blocks, or as text in the task language — and the server sends it to an agent, which runs it and streams its log back live.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#search&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$customer$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@type='submit']&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;.order-total&quot;</span> <span class="tok-param">--output:</span>total
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Total for <span class="tok-var">$customer$</span>: <span class="tok-var">$total$</span>&quot;</span></code></pre>
+<h2 id="start-here"><a class="anchor" href="#start-here" aria-hidden="true">#</a>Start here</h2>
+<ul>
+<li><strong>New installation:</strong> <a href="install-server">Install the server</a>, then <a href="install-agent">Install agents</a> and <a href="install-extension">the browser extension</a>.</li>
+<li><strong>First automation:</strong> <a href="quick-start">Quick start</a> walks you from an empty task to a finished run.</li>
+<li><strong>Building tasks:</strong> <a href="editor">The task editor</a>, <a href="dsl">the task language</a> and <a href="variables">variables</a>, then <a href="web-automation">web</a> and <a href="desktop-automation">desktop</a> automation.</li>
+<li><strong>Faster ways to build:</strong> <a href="recorder">Recording</a> your own clicks, and the <a href="ai">AI features</a> — the AI Task Generator can even work in a browser itself and capture the elements as it goes.</li>
+<li><strong>Every command:</strong> the <a href="commands">command reference</a>, generated from the same definitions the editor and the robots use.</li>
+</ul>
+<h2 id="what-you-can-automate"><a class="anchor" href="#what-you-can-automate" aria-hidden="true">#</a>What you can automate</h2>
+<ul>
+<li><strong>Web applications</strong> in Chrome, Edge or Firefox through Playwright: clicks, forms, tables, downloads, tabs, frames — no ChromeDriver to keep up to date.</li>
+<li><strong>Windows programs</strong> through UI Automation: buttons, fields, menus, grids; keys, mouse, screenshots, OCR and <a href="desktop-automation#finding-pictures">picture matching</a> for anything else.</li>
+<li><strong>SAP</strong> through SAP GUI Scripting: <a href="sap">sign in, transactions, fields, ALV grids and the status bar</a>.</li>
+<li><strong>Data and files:</strong> Excel, CSV, JSON, XML, PDF, databases, files, folders and ZIP archives; scanned and digital documents with the <a href="commands-data#document">document</a> command.</li>
+<li><strong>Communication:</strong> e-mail (SMTP and IMAP, OAuth2 included) and REST APIs.</li>
+<li><strong>Unstructured input</strong> with the <code>ai</code> command: answers, fields pulled out of documents and e-mails, classification.</li>
+</ul>
+<h2 id="built-for-reliable-operation"><a class="anchor" href="#built-for-reliable-operation" aria-hidden="true">#</a>Built for reliable operation</h2>
+<ul>
+<li><strong>Selectors that keep working:</strong> fallback locators, anchors, self-healing with a similarity threshold, and <a href="finding-elements#selector-health">selector health</a> that reports elements drifting before they break.</li>
+<li><strong>Clear failures:</strong> every failed run keeps the failing line, the variables and a screenshot of the robot&#39;s screen, and the AI can explain what happened.</li>
+<li><strong>Operations:</strong> <a href="schedules">schedules</a>, <a href="triggers">event triggers</a> (files, mail, webhooks, hotkeys, work queues), people in the loop through the <a href="inbox">Inbox</a>, <a href="variables#global-values">global values</a>, <a href="queues">work queues</a>, <a href="agents">agent groups</a>, <a href="performance">performance measurement</a> and a complete <a href="monitoring">audit log</a>.</li>
+<li><strong>Security:</strong> passwords only in encrypted <a href="vaults">vaults</a>, role-based access, every security-sensitive action audited, and everything on your own network — including the AI model if you run one in-house.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <span></span>
+      <a class="next" href="quick-start"><span>Next</span>Quick start</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-botream-fits-together">How Botream fits together</a></li><li class="d2"><a href="#start-here">Start here</a></li><li class="d2"><a href="#what-you-can-automate">What you can automate</a></li><li class="d2"><a href="#built-for-reliable-operation">Built for reliable operation</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

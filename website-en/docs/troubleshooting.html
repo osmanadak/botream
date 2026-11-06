@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting and FAQ · Botream Docs</title>
+<meta name="description" content="This page collects the problems people run into most often, with the messages Botream shows and what to do about them. Start with Where to find the logs when the cause is not obvious.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting" aria-current="page">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Troubleshooting and FAQ</h1>
+      <p>This page collects the problems people run into most often, with the messages Botream shows and what to do about them. Start with <a href="#where-to-find-the-logs">Where to find the logs</a> when the cause is not obvious.</p>
+<h2 id="agents"><a class="anchor" href="#agents" aria-hidden="true">#</a>Agents</h2>
+<h3 id="the-agent-is-offline-or-does-not-connect"><a class="anchor" href="#the-agent-is-offline-or-does-not-connect" aria-hidden="true">#</a>The agent is offline or does not connect</h3>
+<p>The tray icon&#39;s tooltip and the agent window (tray icon → <strong>Open dashboard</strong>) show the connection state and the reason. The <strong>Logs</strong> tab (tray icon → <strong>View logs</strong>) shows every connection attempt.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message on the agent</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cannot connect to <code>&lt;address&gt;</code></td>
+<td>The server address is wrong, the <strong>BotreamServer</strong> service is stopped, or a firewall blocks the port</td>
+<td>Check the address in the tray app&#39;s <strong>Settings</strong> (<strong>Server address</strong>, for example <code>http://rpa-server:3000</code>). Open the same address in a browser on the agent machine.</td>
+</tr>
+<tr>
+<td>Invalid agent credentials</td>
+<td>The registration token is wrong</td>
+<td>Copy the token from <strong>Administration → Agents → Install an agent</strong>, paste it into <strong>Registration token</strong> in the tray app&#39;s <strong>Settings</strong> and click <strong>Save and connect</strong>.</td>
+</tr>
+<tr>
+<td>Another machine already uses the agent name &#39;…&#39;</td>
+<td>Two machines use the same <strong>Agent name</strong></td>
+<td>Choose another agent name in the tray app&#39;s <strong>Settings</strong>.</td>
+</tr>
+<tr>
+<td>Agent connections are disabled on this server</td>
+<td>The server has no registration token configured</td>
+<td>An administrator sets <code>AGENT_REGISTRATION_TOKEN</code> in the server configuration.</td>
+</tr>
+<tr>
+<td>This agent was rejected by an administrator / This agent has been deactivated</td>
+<td>An administrator blocked the agent</td>
+<td>An administrator activates it again under <strong>Administration → Agents</strong>.</td>
+</tr>
+<tr>
+<td>This agent&#39;s identity does not match; reset its identity on the Agents page or reinstall the agent</td>
+<td>The secret the agent sends is not the one the server issued to it (for example a copied or restored installation)</td>
+<td>An agent manager chooses <strong>Reset identity</strong> for the agent under <strong>Administration → Agents</strong>; then restart the agent.</td>
+</tr>
+</tbody></table>
+</div><p>After a refusal like the last five, the agent tries again only once a minute, so fix the cause and click <strong>Reconnect</strong> in the tray menu instead of waiting. Network problems are retried automatically, with growing pauses of up to a minute.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> On an installed agent, the settings belong to the machine and only an administrator can change them. If the <strong>Settings</strong> window shows <strong>Change as administrator</strong>, use it.</p>
+</blockquote>
+<h3 id="the-agent-connects-but-runs-nothing-waiting-for-approval"><a class="anchor" href="#the-agent-connects-but-runs-nothing-waiting-for-approval" aria-hidden="true">#</a>The agent connects but runs nothing (&quot;Waiting for approval&quot;)</h3>
+<p>When <strong>Require approval for new agents</strong> is on (<strong>Administration → Settings</strong>, Agents; on by default), a new agent waits for an administrator. The tray icon turns amber and shows &quot;Waiting for administrator approval&quot;. An administrator opens <strong>Administration → Agents</strong>, finds the agent marked <strong>Waiting for approval</strong> and chooses <strong>Approve</strong>. No task runs on the agent until then.</p>
+<h3 id="no-agent-is-online-or-several-agents-are-online"><a class="anchor" href="#no-agent-is-online-or-several-agents-are-online" aria-hidden="true">#</a>&quot;No agent is online&quot; or &quot;Several agents are online&quot;</h3>
+<p>These messages come from captures, recordings and the AI Task Generator, which need the agent on your own computer:</p>
+<ul>
+<li><strong>No agent is online</strong>: start the Botream Agent on your computer (Start menu → <strong>Botream Agent</strong>) and check that it is connected.</li>
+<li><strong>Several agents are online: choose the one on your computer</strong>: pick your agent in the dialog. The agent you last captured with in this browser (or your own workstation) is already selected.</li>
+<li><strong>Agent &#39;…&#39; is offline</strong> or <strong>is not approved</strong>: see the sections above.</li>
+<li><strong>No agent you may capture on is online</strong>, <strong>&#39;…&#39; is another person&#39;s workstation agent</strong> or <strong>&#39;…&#39; is a workstation agent without an owner</strong>: only a workstation&#39;s owner and people with <strong>Manage agents</strong> capture on it. An agent manager sets the owner with <strong>Set owner…</strong> under <strong>Administration → Agents</strong> (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</li>
+<li><strong>Capturing on the robot agent &#39;…&#39; is not allowed</strong>: an agent manager switches on <strong>Allow capture by task editors</strong> for that agent under <strong>Administration → Agents</strong>.</li>
+</ul>
+<h3 id="the-agent-does-not-appear-in-the-tray"><a class="anchor" href="#the-agent-does-not-appear-in-the-tray" aria-hidden="true">#</a>The agent does not appear in the tray</h3>
+<p>Check that the <strong>BotreamAgent</strong> Windows service is running. It starts the tray app on the signed-in user&#39;s desktop. If a user exits the tray app on a workstation, it stays closed until the next sign-in; start it again from the Start menu (<strong>Botream Agent</strong>). On an unattended robot it is started again automatically.</p>
+<h2 id="element-capture-and-recording"><a class="anchor" href="#element-capture-and-recording" aria-hidden="true">#</a>Element capture and recording</h2>
+<h3 id="web-element-capture-does-not-start"><a class="anchor" href="#web-element-capture-does-not-start" aria-hidden="true">#</a>Web element capture does not start</h3>
+<p>Web capture and the browser part of the recorder need the Botream Element Capture extension, connected to the tray app on the same computer. The typical error is &quot;The Botream Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first&quot;.</p>
+<p>Check, in this order:</p>
+<ol>
+<li><strong>The tray app runs</strong> on the computer where you capture. The Windows service alone cannot capture.</li>
+<li><strong>The extension is installed</strong> in Chrome or Edge (<code>chrome://extensions</code> or <code>edge://extensions</code>). The agent installer adds it through browser policy, which browsers accept only on domain-joined or otherwise managed machines. On other machines, load it by hand; see <a href="install-extension">Installing the extension</a>.</li>
+<li><strong>The extension is connected.</strong> Its toolbar icon shows a red <code>!</code> while it cannot reach the agent, and its popup shows the connection state. In the agent&#39;s <strong>Logs</strong> tab you see &quot;Browser extension connected&quot; when it connects.</li>
+<li><strong>Reload the extension.</strong> If the icon stays red, press the extension&#39;s reload button on <code>chrome://extensions</code>, or restart the browser.</li>
+</ol>
+<p>Also note:</p>
+<ul>
+<li>Browser pages such as <code>chrome://</code> pages, the Web Store and the PDF viewer cannot be captured.</li>
+<li>Elements inside iframes cannot be captured yet; the iframe itself is selected.</li>
+<li>A capture waits up to 120 seconds for your click. <strong>Esc</strong> cancels it after you confirm.</li>
+</ul>
+<h3 id="desktop-capture-or-recording-does-not-start"><a class="anchor" href="#desktop-capture-or-recording-does-not-start" aria-hidden="true">#</a>Desktop capture or recording does not start</h3>
+<p>Desktop capture, screen area marking and the desktop part of the recorder are shown by the tray app. Messages such as &quot;Desktop capture needs the Botream Agent tray app (the Windows service has no desktop)&quot; mean the tray app is not running on that computer. Desktop recording also does not start while a task is running on the agent.</p>
+<h2 id="desktop-automation-fails-under-the-windows-service"><a class="anchor" href="#desktop-automation-fails-under-the-windows-service" aria-hidden="true">#</a>Desktop automation fails under the Windows service</h2>
+<p>Windows runs services in a separate session (Session 0) that has no desktop: no windows, no mouse, no keyboard. That is why Botream does not run tasks in the <strong>BotreamAgent</strong> service. The service only keeps the <strong>tray app</strong> running on the desktop of the signed-in user, and the tray app runs the tasks, where browser and desktop automation work.</p>
+<p>So desktop automation needs a signed-in Windows session:</p>
+<ul>
+<li><strong>Workstations</strong>: tasks run while someone is signed in.</li>
+<li><strong>Machines that run scheduled tasks</strong>: install the agent as <strong>Unattended robot</strong>. Windows then signs in automatically at every start and the agent runs all the time. See <a href="install-agent">Installing an agent</a>.</li>
+<li><strong>Remote Desktop</strong>: on a robot machine, when you close a Remote Desktop window, the agent moves the session back to the console so the desktop stays usable for robots.</li>
+</ul>
+<p>Commands that need a screen fail with a clear message when there is none, for example &quot;messagebox needs the Botream Agent tray app; the Windows service has no desktop to show dialogs on&quot;. See <a href="desktop-automation">Desktop automation</a>.</p>
+<h2 id="a-selector-broke"><a class="anchor" href="#a-selector-broke" aria-hidden="true">#</a>A selector broke</h2>
+<p>Pages and programs change, and an element that was found yesterday may not be found today. Botream has three safety nets, and each leaves a trace in the run&#39;s log:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Log warning</th>
+<th>What happened</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Not found: … Using the fallback … instead; re-capture the element so the task stays reliable</td>
+<td>The main locator found nothing, a fallback locator did</td>
+<td>Capture the element again</td>
+</tr>
+<tr>
+<td>Not found: … Self-healed: used … instead (93 % similar); apply the suggestion in the editor so the task stays reliable</td>
+<td>Self-healing used the most similar element</td>
+<td>In the editor, the command shows the suggestion in the properties panel: <strong>Apply</strong> puts the element&#39;s properties into the command, <strong>Dismiss</strong> ignores it</td>
+</tr>
+<tr>
+<td>Self-healing: the most similar element, … is 72 % similar; 90 % is needed</td>
+<td>No element was similar enough, so the step failed</td>
+<td>Capture the element again</td>
+</tr>
+</tbody></table>
+</div><p>Where to look:</p>
+<ul>
+<li><strong>Selector health</strong> (<strong>Edit tasks</strong> permission) lists every element command that ran recently, worst first, with a status: <strong>Healed</strong>, <strong>Fallback</strong>, <strong>Drifting</strong> (found, but the element changed since it was captured: re-capture it before it breaks) and broken ones. A row opens the editor at that command.</li>
+<li>The failed run&#39;s page shows the screen picture and the variables at the moment of the failure; <a href="ai#ai-failure-analysis">AI failure analysis</a> can explain it.</li>
+<li>An administrator can have a daily selector health report emailed (<strong>Daily selector health report</strong> under <strong>Administration → Settings</strong>, Notifications).</li>
+</ul>
+<p>Self-healing is set under <strong>Administration → Settings</strong>, Self-healing (<strong>Heal elements that are not found</strong>, <strong>Minimum similarity</strong>, <strong>Only suggest for clicks that cannot be undone</strong>), and per task in <strong>Task details</strong> under <strong>Self-healing</strong>. See <a href="finding-elements">Finding elements reliably</a>.</p>
+<h2 id="ai-features"><a class="anchor" href="#ai-features" aria-hidden="true">#</a>AI features</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>… is not set up: an administrator enters the API key under Administration → Settings → AI</td>
+<td><strong>API base URL</strong>, <strong>API key</strong> or <strong>Model</strong> is empty. See <a href="settings#ai">AI settings</a>.</td>
+</tr>
+<tr>
+<td>The AI service at <code>&lt;host&gt;</code> did not answer within <code>&lt;n&gt;</code> s. Free endpoints can queue requests for minutes: try a faster model or a longer timeout under Administration → Settings → AI.</td>
+<td>The model was too slow. Raise <strong>Timeout</strong> or choose a faster model.</td>
+</tr>
+<tr>
+<td>The AI service at <code>&lt;host&gt;</code> could not be reached</td>
+<td>The Botream Server cannot reach the address in <strong>API base URL</strong>: check the address, DNS, proxy and firewall from the server machine.</td>
+</tr>
+<tr>
+<td>The AI service answered <code>&lt;status&gt;</code>: …</td>
+<td>The provider refused the request. The provider&#39;s own message follows: typically a wrong key (401), an unknown model name or a quota limit.</td>
+</tr>
+<tr>
+<td>The model used the whole answer length (<code>&lt;n&gt;</code> tokens) for thinking before writing an answer. Raise &quot;Maximum answer length&quot; under Administration → Settings → AI.</td>
+<td>A &quot;thinking&quot; model ran out of tokens. Raise <strong>Maximum answer length</strong>.</td>
+</tr>
+<tr>
+<td>The answer was cut off at the maximum answer length (<code>&lt;n&gt;</code> tokens), so the code is incomplete. …</td>
+<td>The AI Task Generator&#39;s code is incomplete. Raise <strong>Maximum answer length</strong>, or ask for a smaller part of the task.</td>
+</tr>
+<tr>
+<td>The ai command is turned off under Administration → Settings → AI</td>
+<td><strong>Allow the ai command in tasks</strong> is off.</td>
+</tr>
+<tr>
+<td>Agent &#39;…&#39; cannot explore: it needs the Botream Agent tray app of this version or later (the Windows service has no desktop)</td>
+<td>Explore mode needs a current tray app on the chosen agent. Update the agent or start the tray app.</td>
+</tr>
+<tr>
+<td>Agent &#39;…&#39; is already exploring; stop that first</td>
+<td>Only one exploration runs per agent.</td>
+</tr>
+</tbody></table>
+</div><p>See <a href="ai">AI features</a>.</p>
+<h2 id="scheduled-runs-do-not-start"><a class="anchor" href="#scheduled-runs-do-not-start" aria-hidden="true">#</a>Scheduled runs do not start</h2>
+<ol>
+<li><strong>Is the scheduler running?</strong> The scheduler runs inside the Botream Server and needs SQL Server. When it cannot work, the <strong>Schedules</strong> page shows &quot;The scheduler is not working&quot;. <strong>Administration → System health</strong> shows its state and the last error. It recovers by itself once the database is reachable again.</li>
+<li><strong>What happened last time?</strong> The <strong>Last run</strong> column of the <strong>Schedules</strong> page shows the outcome of the last trigger; hover over it for the message:<ul>
+<li><strong>Skipped</strong>: there was no free agent, the agent was offline, or &quot;The previous run is still going&quot;. The schedule tries again at its next time.</li>
+<li><strong>Waiting for an agent</strong>: no agent was free and the schedule waits for one (see <a href="schedules#waiting-for-an-agent">Waiting for an agent</a>).</li>
+<li><strong>Failed</strong>: for example &quot;The task has never been saved&quot; (the task has no public version: push it first, see <a href="versions">Versions</a>), &quot;The task has been deleted&quot;, or the <a href="licenses">license</a> has expired.</li>
+</ul>
+</li>
+<li><strong>Is the target agent able to run it?</strong> The agent (or a member of the agent group) must be online, approved and not busy. For desktop work it needs a signed-in session: install machines that run schedules as <strong>Unattended robot</strong>.</li>
+<li><strong>Was the server stopped at the time?</strong> A run is missed when the server was not running at the scheduled time. Under <strong>If a run is missed</strong> a schedule either uses <strong>Skip it</strong> (the default) or <strong>Run once when back (within 24 h)</strong>.</li>
+</ol>
+<p>See <a href="schedules">Schedules</a>.</p>
+<h2 id="signing-in"><a class="anchor" href="#signing-in" aria-hidden="true">#</a>Signing in</h2>
+<h3 id="a-user-forgot-their-password"><a class="anchor" href="#a-user-forgot-their-password" aria-hidden="true">#</a>A user forgot their password</h3>
+<p>An administrator opens <strong>Administration → Users</strong>, edits the user and enters a <strong>New password</strong>. Changing it signs the user out everywhere. Botream does not send password reset emails.</p>
+<h3 id="sign-in-is-refused-after-many-attempts"><a class="anchor" href="#sign-in-is-refused-after-many-attempts" aria-hidden="true">#</a>Sign-in is refused after many attempts</h3>
+<p>Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and try again. After 5 failed sign-ins with one user name, that name also has to wait: 30 seconds, doubling with each further failure up to 15 minutes (see <a href="users-roles#signing-in-and-sessions">Signing in and sessions</a>). For scripts, see <a href="api">REST API</a>.</p>
+<h2 id="where-to-find-the-logs"><a class="anchor" href="#where-to-find-the-logs" aria-hidden="true">#</a>Where to find the logs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A run&#39;s log</td>
+<td><strong>Executions</strong> → the run: the live log with level filter and search. Debug lines are kept only when <strong>Keep debug log lines</strong> is on (<strong>Administration → Settings</strong>, Executions).</td>
+</tr>
+<tr>
+<td>Why a run failed</td>
+<td>The run&#39;s page: error, failing line, screen picture, variables and <a href="ai#ai-failure-analysis">AI failure analysis</a></td>
+</tr>
+<tr>
+<td>Agent activity (connection, captures, recordings)</td>
+<td>Tray icon → <strong>View logs</strong>. <strong>Copy</strong> puts the lines on the clipboard. These lines are kept only while the tray app runs.</td>
+</tr>
+<tr>
+<td>Agent service</td>
+<td><code>C:\ProgramData\Botream\logs\agent-service-*.log</code> (one file per day), and warnings in the Windows Event Log (Application, source &quot;Botream Agent&quot;)</td>
+</tr>
+<tr>
+<td>Agent self-updates</td>
+<td><code>C:\ProgramData\Botream\logs\agent-update-&lt;version&gt;.log</code></td>
+</tr>
+<tr>
+<td>Agent settings</td>
+<td><code>C:\ProgramData\Botream\agent.json</code> (the agent&#39;s identity is in <code>identity.dat</code> next to it)</td>
+</tr>
+<tr>
+<td>Server</td>
+<td><code>C:\ProgramData\Botream\Server</code> (logs roll daily and are kept for 14 days; readable by administrators only)</td>
+</tr>
+<tr>
+<td>Who changed what</td>
+<td><strong>Administration → Audit log</strong></td>
+</tr>
+<tr>
+<td>Server and scheduler health</td>
+<td><strong>Administration → System health</strong></td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout warning"><p><strong>Warning:</strong> <code>C:\ProgramData\Botream\Server\server.json</code> holds the server&#39;s secret keys, including the key that encrypts vault passwords. Never send it with a support request, and keep a backup of it together with the database. See <a href="upgrade-backup">Upgrade and backup</a>.</p>
+</blockquote>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="api"><span>Previous</span>REST API</a>
+      <span></span>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#agents">Agents</a></li><li class="d3"><a href="#the-agent-is-offline-or-does-not-connect">The agent is offline or does not connect</a></li><li class="d3"><a href="#the-agent-connects-but-runs-nothing-waiting-for-approval">The agent connects but runs nothing (&quot;Waiting for approval&quot;)</a></li><li class="d3"><a href="#no-agent-is-online-or-several-agents-are-online">&quot;No agent is online&quot; or &quot;Several agents are online&quot;</a></li><li class="d3"><a href="#the-agent-does-not-appear-in-the-tray">The agent does not appear in the tray</a></li><li class="d2"><a href="#element-capture-and-recording">Element capture and recording</a></li><li class="d3"><a href="#web-element-capture-does-not-start">Web element capture does not start</a></li><li class="d3"><a href="#desktop-capture-or-recording-does-not-start">Desktop capture or recording does not start</a></li><li class="d2"><a href="#desktop-automation-fails-under-the-windows-service">Desktop automation fails under the Windows service</a></li><li class="d2"><a href="#a-selector-broke">A selector broke</a></li><li class="d2"><a href="#ai-features">AI features</a></li><li class="d2"><a href="#scheduled-runs-do-not-start">Scheduled runs do not start</a></li><li class="d2"><a href="#signing-in">Signing in</a></li><li class="d3"><a href="#a-user-forgot-their-password">A user forgot their password</a></li><li class="d3"><a href="#sign-in-is-refused-after-many-attempts">Sign-in is refused after many attempts</a></li><li class="d2"><a href="#where-to-find-the-logs">Where to find the logs</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

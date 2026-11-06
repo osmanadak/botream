@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox and human tasks · Botream Docs</title>
+<meta name="description" content="Some steps need a person: checking an invoice the ai command read, approving an order above a limit, filling in a value no system has. A task asks with the humantask command: a form appears in the Inbox of the web app, optionally next to a file . The person checks or corrects the values and presses a button such as Approve or Reject; the task goes on with what they entered and the button they pressed.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox" aria-current="page">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Inbox and human tasks</h1>
+      <p>Some steps need a person: checking an invoice the <a href="ai#the-ai-command">ai command</a> read, approving an order above a limit, filling in a value no system has. A task asks with the <code>humantask</code> command: a form appears in the <strong>Inbox</strong> of the web app, optionally next to a file (the invoice PDF, a scanned picture). The person checks or corrects the values and presses a button such as <strong>Approve</strong> or <strong>Reject</strong>; the task goes on with what they entered and the button they pressed.</p>
+<h2 id="the-inbox"><a class="anchor" href="#the-inbox" aria-hidden="true">#</a>The Inbox</h2>
+<p><strong>Inbox</strong> is in the sidebar for every role. Its badge counts the open tasks you may complete.</p>
+<ul>
+<li><strong>Open</strong> lists the tasks waiting for you, oldest first: the title, the task that asked, who it is for, since when it waits and when it expires (in red when less than an hour is left).</li>
+<li><strong>Done</strong> lists the latest completed, cancelled and expired tasks, with the button pressed, who pressed it and when.</li>
+</ul>
+<p>Click a task to open it. The form is on the left and the file on the right: PDFs and pictures are shown, text files as text, other files can be downloaded. Fields marked * are required; grey fields were filled in by the task and cannot be changed. The buttons at the bottom complete the task; the first one is highlighted, buttons such as Reject are red.</p>
+<p>A task is completed once: if two people open it, the second gets <em>Someone else completed this task a moment ago</em>.</p>
+<h3 id="who-sees-a-task"><a class="anchor" href="#who-sees-a-task" aria-hidden="true">#</a>Who sees a task</h3>
+<p>The task names who may complete it with <code>--assignee</code>: user names and role names, comma separated. A task naming nobody is for everyone; a task naming a role is for everyone who has that role among their roles. A name is taken as a role when a role has that name, else as a user name; write <code>user:name</code> or <code>role:name</code> to say which (<code>--assignee:&quot;role:Finance, user:ayse&quot;</code>), so a user named like a role does not see that role&#39;s tasks. Members of the Admin role see every task. A task meant for others does not appear in your Inbox, and opening it by its address answers <em>not found</em>.</p>
+<h2 id="in-a-task"><a class="anchor" href="#in-a-task" aria-hidden="true">#</a>In a task</h2>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-var">$pdf$</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Supplier, Total:number, Date:date&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">humantask</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--title:</span><span class="tok-str">&quot;Check invoice <span class="tok-var">$invoice.InvoiceNo$</span>&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Supplier, Total:number, Date:date, Category:choice(Office|Travel|IT), Note:multiline&quot;</span> <span class="tok-param">--values:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--readonly:</span><span class="tok-str">&quot;InvoiceNo, Supplier&quot;</span> <span class="tok-param">--required:</span><span class="tok-str">&quot;Total, Category&quot;</span> <span class="tok-param">--outcomes:</span><span class="tok-str">&quot;Approve, Reject&quot;</span> <span class="tok-param">--assignee:</span><span class="tok-str">&quot;User&quot;</span> <span class="tok-param">--file:</span><span class="tok-var">$pdf$</span> <span class="tok-param">--timeout:</span>1440 <span class="tok-param">--output:</span>review
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$review.Outcome$</span> = `&quot;Approve`&quot;&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Approved by <span class="tok-var">$review.CompletedBy$</span>: <span class="tok-var">$review.Total$</span> (<span class="tok-var">$review.Category$</span>)&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<h3 id="the-form"><a class="anchor" href="#the-form" aria-hidden="true">#</a>The form</h3>
+<p>In the editor, <strong>Fields</strong> is a list: add a field, give it a name and a type (a choice list takes its options as tags), and tick <strong>Required</strong> or <strong>Read-only</strong>; each row shows how to read it afterwards (<code>$review.Total$</code>). <strong>Buttons</strong> and <strong>Who can complete it</strong> are picked the same way (roles, and users for administrators). The list writes <code>--fields</code>, <code>--required</code> and <code>--readonly</code>; <strong>Edit as text</strong> shows them as written.</p>
+<p><code>--fields</code> lists the fields as <code>Name[:type]</code>, separated by commas:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Shown as</th>
+<th>In the result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>text</code> (default)</td>
+<td>a line of text</td>
+<td>text</td>
+</tr>
+<tr>
+<td><code>multiline</code></td>
+<td>a text area</td>
+<td>text</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>a number field</td>
+<td>number</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>a date picker</td>
+<td>date</td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td>a switch</td>
+<td>true / false</td>
+</tr>
+<tr>
+<td><code>choice(A|B|C)</code></td>
+<td>a list with these options</td>
+<td>the chosen option</td>
+</tr>
+</tbody></table>
+</div><p>Field names are letters, digits and <code>_</code>, so they can be read as <code>$review.Name$</code>. <code>Outcome</code>, <code>CompletedBy</code>, <code>CompletedAt</code>, <code>TaskId</code> and <code>TaskStatus</code> belong to the result and cannot be field names.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--title</code></td>
+<td>What the person is asked; shown in the list and above the form.</td>
+</tr>
+<tr>
+<td><code>--description</code></td>
+<td>Instructions above the form.</td>
+</tr>
+<tr>
+<td><code>--values</code></td>
+<td>Values to start with: a record such as <code>$invoice$</code> (field names match case-insensitively; other keys are ignored).</td>
+</tr>
+<tr>
+<td><code>--required</code></td>
+<td>Fields that must be filled in before any button works.</td>
+</tr>
+<tr>
+<td><code>--readonly</code></td>
+<td>Fields shown but not changeable; they keep the task&#39;s values.</td>
+</tr>
+<tr>
+<td><code>--outcomes</code></td>
+<td>The buttons, default <em>Done</em>.</td>
+</tr>
+<tr>
+<td><code>--assignee</code></td>
+<td>User names and roles who may complete it; everyone when empty.</td>
+</tr>
+<tr>
+<td><code>--file</code></td>
+<td>A file on the agent machine shown next to the form (up to 10 MB).</td>
+</tr>
+<tr>
+<td><code>--timeout</code></td>
+<td>Minutes. <code>ask</code>: how long the run waits; then the task expires and the command fails. <code>create</code>: when the task expires. 0 (default): no limit.</td>
+</tr>
+</tbody></table>
+</div><h3 id="waiting-or-not"><a class="anchor" href="#waiting-or-not" aria-hidden="true">#</a>Waiting or not</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ask</code></td>
+<td>Creates the task and waits until someone completes it; <code>--output</code> gets the result. If the run ends first (cancelled, failed), the task leaves the Inbox.</td>
+</tr>
+<tr>
+<td><code>create</code></td>
+<td>Creates the task and goes on; <code>--output</code> gets its id. The task stays in the Inbox after the run ends.</td>
+</tr>
+<tr>
+<td><code>wait --id</code></td>
+<td>Waits for a task made with <code>create</code>.</td>
+</tr>
+<tr>
+<td><code>get --id</code></td>
+<td>Reads it now: <code>$state.TaskStatus$</code> is Open, Completed, Cancelled or Expired.</td>
+</tr>
+<tr>
+<td><code>cancel --id</code></td>
+<td>Takes an open task out of the Inbox.</td>
+</tr>
+</tbody></table>
+</div><p>With <code>create</code> a task can put many forms in the Inbox at once (one per invoice of a <a href="queues">queue</a>, say) and collect the answers later with <code>wait</code>, or another run can read them with <code>get</code>.</p>
+<p>While a run waits, its agent is busy: it runs no other task. For decisions that can take hours, prefer <code>create</code> and a later run.</p>
+<h3 id="the-result"><a class="anchor" href="#the-result" aria-hidden="true">#</a>The result</h3>
+<p>The result record has every field (as the person left it), plus:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Outcome</code></td>
+<td>The button pressed.</td>
+</tr>
+<tr>
+<td><code>CompletedBy</code></td>
+<td>The user who pressed it.</td>
+</tr>
+<tr>
+<td><code>CompletedAt</code></td>
+<td>When.</td>
+</tr>
+<tr>
+<td><code>TaskId</code>, <code>TaskStatus</code></td>
+<td>The task&#39;s id and status.</td>
+</tr>
+</tbody></table>
+</div><p>A task that is cancelled or expires before anyone completes it makes <code>ask</code> and <code>wait</code> fail with an error the task can <a href="error-handling">catch</a>.</p>
+<h2 id="security"><a class="anchor" href="#security" aria-hidden="true">#</a>Security</h2>
+<p>Completing a task is recorded in the <a href="monitoring#audit-log">audit log</a> (<code>HUMAN_TASK_COMPLETE</code>) with the button pressed and the field names, never the values. Files are shown in a sandbox: a file cannot run scripts in the web app.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="queues"><span>Previous</span>Work queues</a>
+      <a class="next" href="vaults"><span>Next</span>Vaults and credentials</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#the-inbox">The Inbox</a></li><li class="d3"><a href="#who-sees-a-task">Who sees a task</a></li><li class="d2"><a href="#in-a-task">In a task</a></li><li class="d3"><a href="#the-form">The form</a></li><li class="d3"><a href="#waiting-or-not">Waiting or not</a></li><li class="d3"><a href="#the-result">The result</a></li><li class="d2"><a href="#security">Security</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install the browser extension · Botream Docs</title>
+<meta name="description" content="The Botream Element Capture extension lets you click an element in Chrome or Edge to fill in its selector, and records what you do in the browser; it is normally installed for you by the agent installer.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension" aria-current="page">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Install the browser extension</h1>
+      <p>The Botream Element Capture extension lets you click an element in Chrome or Edge to fill in its selector, and records what you do in the browser; it is normally installed for you by the agent installer.</p>
+<h2 id="what-the-extension-does"><a class="anchor" href="#what-the-extension-does" aria-hidden="true">#</a>What the extension does</h2>
+<ul>
+<li><strong>Element capture:</strong> the <strong>Capture</strong> button next to a <strong>Selector</strong> field in the editor lets you click the element in your browser. The extension works out how to find it and sends the selector back to the editor. See <a href="finding-elements">Finding elements</a>.</li>
+<li><strong>Recording:</strong> <strong>Record</strong> in the editor toolbar notes your clicks, typing, choices, keys and the pages you open (passwords are left out), and adds them to the task as commands. See <a href="recorder">Recording</a>.</li>
+</ul>
+<p>The extension is only for building tasks. Running them does not need it: the agent drives the browser itself through Playwright.</p>
+<h2 id="how-it-connects"><a class="anchor" href="#how-it-connects" aria-hidden="true">#</a>How it connects</h2>
+<p>The extension talks only to the Botream Agent on the same computer:</p>
+<div class="flow chain">
+  <div><b>Editor</b><span>Web app, <strong>Capture</strong> or <strong>Record</strong></span></div>
+  <div><b>Botream Server</b><span>Passes the request to the chosen agent</span></div>
+  <div><b>Botream Agent</b><span>Tray app on <em>this</em> computer, listening on <code>ws://127.0.0.1:17311</code></span></div>
+  <div class="here"><b>Extension</b><span>In Chrome or Edge: you click the element</span></div>
+</div>
+
+<ul>
+<li>The agent listens on the loopback address <code>127.0.0.1</code>, port <code>17311</code>. Nothing from the network can reach it, and it accepts only browser extensions, not web pages — and only from Chrome or Edge running in the agent&#39;s own Windows session, not from programs of other users signed in to the same computer.</li>
+<li>The first time it connects, the extension is <strong>paired</strong> with the agent: the agent gives it a key, which both keep. Afterwards each side proves it knows the key before anything is exchanged, so the extension never sends a page to another program listening on that port. If the extension shows <strong>Not the Botream Agent this browser is paired with</strong> after the agent was reinstalled or you use the browser under another Windows account, click <strong>Pair again</strong> in its window.</li>
+<li>The Botream Agent <strong>tray app</strong> must be running on the computer where you capture. A machine where nobody is signed in cannot capture.</li>
+<li>Because of this, you capture on a computer that has both the browser and an agent — usually your own workstation.</li>
+</ul>
+<h2 id="automatic-installation-agent-installer"><a class="anchor" href="#automatic-installation-agent-installer" aria-hidden="true">#</a>Automatic installation (agent installer)</h2>
+<p>When <strong>Install the Botream extension in Chrome and Edge</strong> is checked in the agent installer (the default), setup adds the extension to the Chrome and Edge forced-installation policy (<code>ExtensionInstallForcelist</code>). The browsers install it by themselves, keep it up to date, and users cannot remove it. <strong>From</strong> chooses where the browsers get it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>Where</th>
+<th>Works on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Chrome Web Store and Edge Add-ons</strong> (default)</td>
+<td>Chrome installs it from the Chrome Web Store, Edge from Edge Add-ons</td>
+<td>every machine; the browser needs internet access to the store</td>
+</tr>
+<tr>
+<td><strong>The Botream server</strong></td>
+<td>Both install it from your Botream server (<code>&lt;server&gt;/extension/update.xml</code>)</td>
+<td><strong>managed</strong> machines only: joined to an Active Directory domain, or enrolled in a browser management service such as Chrome Browser Cloud Management or Intune. For networks without internet access.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Note:</strong> On an unmanaged machine browsers ignore the policy for the Botream server&#39;s extension. Choose the stores, or install the extension by hand (see below).</p>
+</blockquote>
+<p>In a silent installation pass <code>EXTENSIONSOURCE=store</code> or <code>EXTENSIONSOURCE=server</code>; to skip the policy, clear the checkbox or pass <code>EXTENSION=0</code> (<a href="install-agent#silent-installation">Install agents</a>). Upgrades keep the choice; agents installed before the stores were offered keep the Botream server until you run setup with <code>EXTENSIONSOURCE=store</code>. Switching replaces the extension, so it is never installed twice. Uninstalling the agent removes the policy again.</p>
+<h3 id="check-the-policy"><a class="anchor" href="#check-the-policy" aria-hidden="true">#</a>Check the policy</h3>
+<p>Open <code>chrome://policy</code> (or <code>edge://policy</code>) and look for <code>ExtensionInstallForcelist</code>. Then open <code>chrome://extensions</code> (or <code>edge://extensions</code>): <strong>Botream Element Capture</strong> should be listed and enabled.</p>
+<h2 id="manual-installation-developer-mode"><a class="anchor" href="#manual-installation-developer-mode" aria-hidden="true">#</a>Manual installation (developer mode)</h2>
+<p>On a machine where the policy does not take effect:</p>
+<ol>
+<li>Get the unpacked extension folder from your Botream administrator (the extension package that comes with the installers, unzipped).</li>
+<li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>).</li>
+<li>Turn on <strong>Developer mode</strong>.</li>
+<li>Click <strong>Load unpacked</strong> and choose the extension folder.</li>
+</ol>
+<p>An extension loaded this way is not updated automatically: load the new version after a Botream upgrade.</p>
+<h2 id="check-that-it-works"><a class="anchor" href="#check-that-it-works" aria-hidden="true">#</a>Check that it works</h2>
+<p>Click the extension&#39;s icon in the browser toolbar (pin it first if it is hidden under the puzzle-piece menu). The popup shows the connection state:</p>
+<p><span class="shot"><img src="images/extension-connected.png" alt="The popup when the extension reaches the agent" width="300" height="169" loading="lazy"><span class="caption">Connected: ready to capture.</span></span> <span class="shot"><img src="images/extension-not-running.png" alt="The popup when the agent does not run" width="300" height="214" loading="lazy"><span class="caption">Start the agent, then Try again.</span></span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Popup</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Connected to the Botream Agent</strong></td>
+<td>Ready. Use the capture button next to a selector in the editor.</td>
+</tr>
+<tr>
+<td><strong>Botream Agent not running</strong></td>
+<td>Start the Botream Agent on this computer. The extension connects to it automatically; <strong>Try again</strong> retries at once.</td>
+</tr>
+<tr>
+<td><strong>Capturing</strong></td>
+<td>A capture is in progress: click an element on the page, or press <strong>Esc</strong> to cancel.</td>
+</tr>
+</tbody></table>
+</div><p>While it cannot reach the agent, the extension&#39;s icon shows a red <code>!</code>.</p>
+<p>The extension&#39;s texts (the popup, the capture banner and the recording bar in the page) follow the browser&#39;s language: Turkish when Chrome or Edge runs in Turkish, English otherwise.</p>
+<h2 id="capture-an-element"><a class="anchor" href="#capture-an-element" aria-hidden="true">#</a>Capture an element</h2>
+<ol>
+<li>Open the page you want to automate in a Chrome tab.</li>
+<li>In the editor, select a command with a <strong>Selector</strong> field (for example <a href="commands-web#capture">capture</a>) and click <strong>Capture</strong> next to it.</li>
+<li>The browser shows the right tab: the one with the address of the command&#39;s <code>--browser</code> page if it is open (the same address, else the same site), otherwise the tab you used last.</li>
+<li>Elements are highlighted as you move the mouse. Click the element: the click does not reach the page, and the editor comes back to the front. <strong>Esc</strong> asks whether to cancel the capture.</li>
+<li>If several selectors were found, choose one in the editor and click <strong>Use selected</strong>.</li>
+</ol>
+<p>If several agents are online, the editor first asks you to choose the one on this computer. The agent you last captured with in this browser (or your own workstation) is already selected.</p>
+<p>Some pages cannot be captured: browser pages such as <code>chrome://</code>, the Chrome Web Store, the built-in PDF viewer, and the Botream web app itself.</p>
+<h2 id="troubleshooting"><a class="anchor" href="#troubleshooting" aria-hidden="true">#</a>Troubleshooting</h2>
+<h3 id="capture-does-not-work"><a class="anchor" href="#capture-does-not-work" aria-hidden="true">#</a>Capture does not work</h3>
+<p>Work through these in order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The agent tray app runs on <strong>this</strong> computer</td>
+<td>The Botream Agent icon is in the notification area and its tooltip says <strong>Connected</strong>. The capture dialog&#39;s error repeats this requirement: <em>The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.</em></td>
+</tr>
+<tr>
+<td>The extension is installed and enabled</td>
+<td><code>chrome://extensions</code> lists <strong>Botream Element Capture</strong>, enabled. If it is missing, check <code>chrome://policy</code> and whether the machine is managed, or install it by hand.</td>
+</tr>
+<tr>
+<td>The extension reaches the agent</td>
+<td>The popup says <strong>Connected to the Botream Agent</strong>, and the icon has no red <code>!</code>. If not, start the agent and click <strong>Try again</strong>.</td>
+</tr>
+<tr>
+<td>The right agent was used</td>
+<td>With several agents online, choose the one on this computer when the editor asks.</td>
+</tr>
+<tr>
+<td>The page can be captured</td>
+<td>Open the page in a normal tab (not <code>chrome://</code>, the Web Store or a PDF), and not in the Botream web app&#39;s own tab.</td>
+</tr>
+<tr>
+<td>The page is open</td>
+<td>Capture picks the element in your own browser, not in the browser a task run opens. Open the page in Chrome first.</td>
+</tr>
+</tbody></table>
+</div><h3 id="the-extension-does-not-install-itself"><a class="anchor" href="#the-extension-does-not-install-itself" aria-hidden="true">#</a>The extension does not install itself</h3>
+<ul>
+<li>The extension comes from the Botream server but the machine is not managed, so Chrome and Edge ignore the policy: run setup again with <code>EXTENSIONSOURCE=store</code> (or choose the stores under <strong>From</strong> in the wizard), or install the extension by hand.</li>
+<li>The extension comes from the stores but the browser cannot reach them (no internet access, a proxy blocks them): allow the access, or choose the Botream server on managed machines.</li>
+<li>The agent was installed with <code>EXTENSION=0</code> or with the checkbox cleared, so no policy was added: install the extension by hand.</li>
+<li>The browser has not picked up the policy yet: restart the browser, or open <code>chrome://policy</code> and click <strong>Reload policies</strong>.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="install-agent"><span>Previous</span>Install agents</a>
+      <a class="next" href="upgrade-backup"><span>Next</span>Upgrade, back up and uninstall</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-the-extension-does">What the extension does</a></li><li class="d2"><a href="#how-it-connects">How it connects</a></li><li class="d2"><a href="#automatic-installation-agent-installer">Automatic installation (agent installer)</a></li><li class="d3"><a href="#check-the-policy">Check the policy</a></li><li class="d2"><a href="#manual-installation-developer-mode">Manual installation (developer mode)</a></li><li class="d2"><a href="#check-that-it-works">Check that it works</a></li><li class="d2"><a href="#capture-an-element">Capture an element</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li><li class="d3"><a href="#capture-does-not-work">Capture does not work</a></li><li class="d3"><a href="#the-extension-does-not-install-itself">The extension does not install itself</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

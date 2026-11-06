@@ -8,6 +8,7 @@ Botream Agent, görevleri bir Windows makinesinde çalıştıran robottur; göre
   <div><b>Onaylayın</b><span>Yalnızca yeni ajanlar onay gerektiriyorsa</span></div>
   <div><b>Bağlandı</b><span>Tepsi simgesi durumu gösterir</span></div>
 </div>
+
 ## Gereksinimler {#requirements}
 
 | Öğe | Gereksinim |

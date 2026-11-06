@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triggers · Botream Docs</title>
+<meta name="description" content="A trigger starts a task when something happens, as a schedule does at a time:">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers" aria-current="page">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Triggers</h1>
+      <p>A trigger starts a task when something happens, as a <a href="schedules">schedule</a> does at a time:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Starts the task when</th>
+<th>Watched by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>File</strong></td>
+<td>a file is created (or changed, or deleted) in a folder</td>
+<td>the agent, which also runs the task</td>
+</tr>
+<tr>
+<td><strong>Mail</strong></td>
+<td>a mail that matches arrives in a mailbox</td>
+<td>the agent, which also runs the task</td>
+</tr>
+<tr>
+<td><strong>Webhook</strong></td>
+<td>another system calls the trigger&#39;s web address</td>
+<td>the server; the task runs on any free agent, a group or one agent</td>
+</tr>
+<tr>
+<td><strong>Hotkey</strong></td>
+<td>someone presses a key combination on the agent machine</td>
+<td>the agent (its tray app), which also runs the task</td>
+</tr>
+<tr>
+<td><strong>Work queue</strong></td>
+<td>a <a href="queues">work queue</a> has new items</td>
+<td>the server; the task runs on any free agent, a group or one agent</td>
+</tr>
+</tbody></table>
+</div><p>Like schedules, triggers run the task&#39;s <strong>public version</strong> on behalf of the user who created the trigger (that user&#39;s <a href="vaults">vault</a> access applies). Whoever changes its task, agent, settings or inputs, or renews its webhook token, takes it over: from then on their vault access applies. Runs started by a trigger show its name under <strong>Started by</strong> on the <a href="running-tasks">execution pages</a>.</p>
+<h2 id="the-event-in-the-task"><a class="anchor" href="#the-event-in-the-task" aria-hidden="true">#</a>The event in the task</h2>
+<p>The event&#39;s details reach the task as its <code>trigger</code> input, a record. Declare it to use them:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New file: <span class="tok-var">$trigger.Path$</span>&quot;</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>Fields of <code>$trigger$</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>File</td>
+<td><code>Path</code>, <code>Name</code>, <code>Folder</code>, <code>Extension</code>, <code>Size</code> (bytes), <code>Event</code> (<code>created</code>, <code>changed</code> or <code>deleted</code>), <code>Time</code></td>
+</tr>
+<tr>
+<td>Mail</td>
+<td><code>Id</code>, <code>From</code>, <code>FromName</code>, <code>To</code>, <code>Cc</code>, <code>Subject</code>, <code>Date</code>, <code>Body</code>, <code>HtmlBody</code>, <code>Attachments</code> (names), <code>Folder</code></td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td><code>Body</code> (JSON as a record or list; any other body as text), <code>Query</code> (the address&#39;s parameters), <code>ContentType</code>, <code>ReceivedAt</code></td>
+</tr>
+<tr>
+<td>Hotkey</td>
+<td><code>Keys</code>, <code>Machine</code>, <code>UserName</code>, <code>Time</code></td>
+</tr>
+<tr>
+<td>Work queue</td>
+<td><code>Queue</code> (its name), <code>Waiting</code> (new items when the run started), <code>ReceivedAt</code></td>
+</tr>
+</tbody></table>
+</div><p>A mail&#39;s <code>Id</code> works with the <code>mail</code> command, for example to save its attachments:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span>imap.company.com <span class="tok-param">--credential:</span><span class="tok-var">$mailbox$</span> <span class="tok-param">--id:</span><span class="tok-var">$trigger.Id$</span> <span class="tok-param">--destination:</span>C:\In\<span class="tok-var">$trigger.Id$</span></code></pre>
+<p>The trigger can also give the task&#39;s other inputs fixed values (under <strong>INPUTS</strong> in the trigger form).</p>
+<h2 id="create-a-trigger"><a class="anchor" href="#create-a-trigger" aria-hidden="true">#</a>Create a trigger</h2>
+<p>Open <strong>Triggers</strong> (<strong>Manage triggers</strong> permission, Developer by default) and click <strong>New trigger</strong>. Choose what starts the task, then fill in:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Name</strong></td>
+<td>For example <em>New invoices</em>.</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>The task to run. Tasks without a public version are disabled.</td>
+</tr>
+<tr>
+<td><strong>Agent (watches and runs)</strong> / <strong>Runs on</strong></td>
+<td>File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: <strong>Any available agent</strong>, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen.</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Whether the trigger starts the task.</td>
+</tr>
+</tbody></table>
+</div><h3 id="file-triggers"><a class="anchor" href="#file-triggers" aria-hidden="true">#</a>File triggers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Folder</strong></td>
+<td>On the agent machine or a share it reaches (<code>\\server\share\in</code>). Environment variables such as <code>%USERPROFILE%</code> work.</td>
+</tr>
+<tr>
+<td><strong>Files</strong></td>
+<td>A filter such as <code>*.pdf</code> (default <code>*.*</code>).</td>
+</tr>
+<tr>
+<td><strong>When a file is</strong></td>
+<td><strong>Created</strong> (default; a file renamed into the filter counts as new), <strong>Changed</strong> or <strong>Deleted</strong>.</td>
+</tr>
+<tr>
+<td><strong>Subfolders too</strong></td>
+<td>Watch the folders inside it as well.</td>
+</tr>
+</tbody></table>
+</div><p>A new file is sent once it is complete: when it can be opened and its size has stopped growing, so a large copy does not start the task half way. A folder that does not exist yet is looked for again every 30 seconds, and the trigger shows the problem meanwhile.</p>
+<h3 id="mail-triggers"><a class="anchor" href="#mail-triggers" aria-hidden="true">#</a>Mail triggers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>IMAP server</strong>, <strong>Port</strong>, <strong>Security</strong></td>
+<td>For example <code>outlook.office365.com</code>, <code>993</code>, SSL/TLS.</td>
+</tr>
+<tr>
+<td><strong>Sign-in</strong></td>
+<td><strong>User name and password</strong>, or <strong>Microsoft 365 (OAuth)</strong> with an app registration: then also the <strong>Tenant</strong> and the <strong>Mailbox</strong> address, and the credential holds the application (client) id as user name and the client secret as password (as for the <code>mail</code> command).</td>
+</tr>
+<tr>
+<td><strong>Vault</strong>, <strong>Credential</strong></td>
+<td>Where the mailbox password (or app secret) is kept.</td>
+</tr>
+<tr>
+<td><strong>Mail folder</strong></td>
+<td><code>INBOX</code> by default.</td>
+</tr>
+<tr>
+<td><strong>From contains</strong>, <strong>Subject contains</strong></td>
+<td>Optional filters.</td>
+</tr>
+<tr>
+<td><strong>Check every</strong></td>
+<td>15 to 3600 seconds (default 60).</td>
+</tr>
+</tbody></table>
+</div><p>Each unread mail that matches starts the task once and is <strong>marked as read</strong>. Mails are taken oldest first, at most 20 per check. Sign-in problems are shown on the trigger (once, not at every check).</p>
+<h3 id="webhook-triggers"><a class="anchor" href="#webhook-triggers" aria-hidden="true">#</a>Webhook triggers</h3>
+<p>When a webhook trigger is created, Botream shows its address and a <strong>token</strong>, once. Other systems call it with <code>POST</code>:</p>
+<pre class="code"><code class="language-bash">curl -X POST &quot;https://rpa-server/api/hooks/12&quot; \
+  -H &quot;X-Botream-Token: &lt;token&gt;&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;orderNo\&quot;: \&quot;A-17\&quot;}&quot;</code></pre>
+<ul>
+<li>The token goes in the <code>X-Botream-Token</code> header, or as <code>?token=</code> in the address. A wrong or missing token answers <code>404</code>, as if the trigger did not exist.</li>
+<li>The answer is <code>202</code> with <code>{&quot;status&quot;: &quot;Started&quot;, &quot;executionId&quot;: &quot;1042&quot;}</code>, or <code>&quot;Queued&quot;</code> when no agent is free; a trigger that is turned off, or whose run cannot start (for example its task was deleted), answers <code>409</code> with the reason in <code>message</code>.</li>
+<li><strong>New token</strong> in the trigger&#39;s menu replaces the token; the old one stops working at once.</li>
+<li>The address needs no sign-in. Publish it to the systems that call it only, preferably over HTTPS.</li>
+</ul>
+<h3 id="hotkey-triggers"><a class="anchor" href="#hotkey-triggers" aria-hidden="true">#</a>Hotkey triggers</h3>
+<p>Click the <strong>Key combination</strong> field and press the keys, for example <code>Ctrl+Shift+F9</code>. A combination needs Ctrl, Alt, Shift or Win, except F-keys, Pause and Print Screen, which may stand alone. Two hotkey triggers of an agent cannot share a combination, and a combination another program holds is refused (the trigger shows why).</p>
+<p>Hotkeys work while someone is signed in on the agent machine and the Botream Agent tray app runs.</p>
+<h3 id="queue-triggers"><a class="anchor" href="#queue-triggers" aria-hidden="true">#</a>Work queue triggers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Queue</strong></td>
+<td>The <a href="queues">work queue</a> to watch; the list shows how many new items each has.</td>
+</tr>
+<tr>
+<td><strong>Runs at once</strong></td>
+<td>1 to 20 (default 1): how many runs may work the queue at the same time, on different agents.</td>
+</tr>
+</tbody></table>
+</div><p>While the queue has <strong>new</strong> items, the task starts. It should take them with <code>loop --type:queue</code>, which works the queue until it is empty:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>The server checks the queue as soon as items are added (by a task, on the <strong>Queues</strong> page or through the API) or a failed item is put back, when a run ends and an agent becomes free, and every few seconds.</li>
+<li>With <strong>Runs at once</strong> above 1, one more run starts at each check while more items wait than runs are going, up to that number.</li>
+<li>Items left when a run ends (added meanwhile, or put back for a retry) start the next run.</li>
+<li>A run that took <strong>no</strong> item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows <strong>Problem</strong> (<em>The last run took no item from the queue: new items start the task again</em>) meanwhile.</li>
+<li>When no agent is free, the trigger shows <strong>Waiting for an agent</strong> and the server tries again at the next check. The items wait in the queue, so nothing is dropped.</li>
+</ul>
+<h2 id="when-the-agent-is-busy"><a class="anchor" href="#when-the-agent-is-busy" aria-hidden="true">#</a>When the agent is busy</h2>
+<p>An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows <strong>Waiting for an agent</strong> with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so. Waiting events are kept in the database, so they survive a server restart. Turning a trigger off drops its waiting events.</p>
+<p>Events an agent notices while it cannot reach the server wait on the agent and are sent when it is connected again (up to an hour), also when the agent is restarted meanwhile.</p>
+<p>A folder trigger remembers which files its folder held when it was last watched. Files created, changed or deleted while the agent was not running (the machine was off, nobody was signed in) are sent, oldest first, when the agent watches the folder again; files moved in from the same drive count as new although they keep their old times. A folder with more than 200,000 matching files keeps no list: new and changed files are then told by their times, so files moved in and deleted files are not caught up. A new trigger, or one whose settings were changed or which was switched off, starts with the files that arrive from then on.</p>
+<h2 id="the-triggers-page"><a class="anchor" href="#the-triggers-page" aria-hidden="true">#</a>The Triggers page</h2>
+<p>Each trigger shows what it listens to, the agent, its <strong>Last event</strong> (<strong>Started</strong> with a link to the run, <strong>Waiting for an agent</strong>, or <strong>Problem</strong> with the reason when you hover it), how many runs it started, and an <strong>Active</strong> switch. Creating, changing and deleting triggers and renewing tokens are recorded in the <a href="monitoring#audit-log">audit log</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="schedules"><span>Previous</span>Schedules</a>
+      <a class="next" href="queues"><span>Next</span>Work queues</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#the-event-in-the-task">The event in the task</a></li><li class="d2"><a href="#create-a-trigger">Create a trigger</a></li><li class="d3"><a href="#file-triggers">File triggers</a></li><li class="d3"><a href="#mail-triggers">Mail triggers</a></li><li class="d3"><a href="#webhook-triggers">Webhook triggers</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey triggers</a></li><li class="d3"><a href="#queue-triggers">Work queue triggers</a></li><li class="d2"><a href="#when-the-agent-is-busy">When the agent is busy</a></li><li class="d2"><a href="#the-triggers-page">The Triggers page</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

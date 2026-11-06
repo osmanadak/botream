@@ -35,7 +35,9 @@ const UI = {
     next: 'Next',
     generated: 'Generated',
     menu: 'Menu',
-    groups: ['Getting started', 'Building tasks', 'Running automations', 'Administration', 'Reference'],
+    groups: ['Getting started', 'Building tasks', 'Automating applications', 'Running automations', 'Administration', 'Reference'],
+    overview: 'Overview',
+    byCategory: 'By category',
     parameter: 'Parameter',
     value: 'Value',
     default: 'Default',
@@ -81,7 +83,9 @@ const UI = {
     next: 'Sonraki',
     generated: 'Oluşturulma',
     menu: 'Menü',
-    groups: ['Başlarken', 'Görev oluşturma', 'Otomasyonları çalıştırma', 'Yönetim', 'Referans'],
+    groups: ['Başlarken', 'Görev oluşturma', 'Uygulamaları otomatikleştirme', 'Otomasyonları çalıştırma', 'Yönetim', 'Referans'],
+    overview: 'Genel bakış',
+    byCategory: 'Kategoriye göre',
     parameter: 'Parametre',
     value: 'Değer',
     default: 'Varsayılan',
@@ -137,12 +141,24 @@ const categorySlug = (category) => `commands-${slugify(category)}`;
 
 const NAV = [
   ['index', 'quick-start', 'install-server', 'install-agent', 'install-extension', 'upgrade-backup'],
-  ['editor', 'dsl', 'variables', 'formulas', 'web-automation', 'desktop-automation', 'sap', 'recorder', 'finding-elements', 'error-handling', 'versions', 'documentation', 'debugging', 'ai'],
+  ['editor', 'recorder', 'dsl', 'variables', 'formulas', 'debugging', 'versions', 'documentation', 'ai'],
+  ['web-automation', 'desktop-automation', 'sap', 'finding-elements', 'error-handling'],
   ['agents', 'running-tasks', 'schedules', 'triggers', 'queues', 'inbox', 'vaults', 'performance'],
   ['users-roles', 'settings', 'licenses', 'monitoring'],
   ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'],
 ];
 const ORDER = NAV.flat();
+
+/** The drawing of each menu section (same order as NAV), and the arrow that shows it opens. */
+const NAV_ICONS = [
+  '<path d="M5 21V4h13l-2.5 4 2.5 4H5"/>',
+  '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  '<path d="M7 4.5v15l12-7.5z"/>',
+  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  '<path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/>',
+];
+const NAV_CHEVRON = '<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
 const commandPage = new Map(COMMAND_NAMES.map((name) => [name, categorySlug(COMMAND_DEFINITIONS[name].category)]));
 /** The address of a page: no .html (the server adds it, see website/.htaccess); the start page is the folder. */
@@ -524,17 +540,25 @@ function buildLanguage(lang) {
   if (missing.length > 0) console.warn(`${lang}: pages in the navigation without a source: ${missing.join(', ')}`);
   if (orphans.length > 0) throw new Error(`${lang}: pages not in the navigation: ${orphans.join(', ')}`);
 
+  const navLink = (slug, current) => {
+    const page = pages.get(slug);
+    return `<li><a href="${pageHref(slug)}"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(slug === 'index' ? ui.overview : (page.navTitle ?? page.title))}</a></li>`;
+  };
+
+  // Sections that open and close; the one with the current page starts open (docs.js keeps the reader's choices).
   const navHtml = (current) =>
     NAV.map((slugs, group) => {
-      const items = slugs
-        .filter((slug) => pages.has(slug))
+      const present = slugs.filter((slug) => pages.has(slug));
+      const categories = present.filter((slug) => slug.startsWith('commands-'));
+      const items = present
+        .filter((slug) => !categories.includes(slug))
         .map((slug) => {
-          const page = pages.get(slug);
-          const nested = slug.startsWith('commands-') ? ' class="nested"' : '';
-          return `<li${nested}><a href="${pageHref(slug)}"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(page.navTitle ?? page.title)}</a></li>`;
+          if (slug !== 'commands') return navLink(slug, current);
+          const list = categories.map((category) => navLink(category, current)).join('');
+          return `${navLink(slug, current)}<li><details class="nav-sub" data-nav="commands"${categories.includes(current) ? ' open' : ''}><summary>${ui.byCategory}${NAV_CHEVRON}</summary><ul>${list}</ul></details></li>`;
         })
         .join('');
-      return `<div class="nav-group"><div class="nav-title">${ui.groups[group]}</div><ul>${items}</ul></div>`;
+      return `<details class="nav-group" data-nav="${group}"${present.includes(current) ? ' open' : ''}><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[group]}</svg><span>${ui.groups[group]}</span>${NAV_CHEVRON}</summary><ul>${items}</ul></details>`;
     }).join('');
 
   const sequence = ORDER.filter((slug) => pages.has(slug));

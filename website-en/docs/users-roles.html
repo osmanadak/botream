@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users and roles · Botream Docs</title>
+<meta name="description" content="Every person who signs in to Botream has a user account with one or more roles. A role is a set of permissions; a user may do what any of their roles allows. The permissions decide which pages people see and what the server lets them do.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles" aria-current="page">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Users and roles</h1>
+      <p>Every person who signs in to Botream has a user account with one or more roles. A role is a set of <strong>permissions</strong>; a user may do what any of their roles allows. The permissions decide which pages people see and what the server lets them do.</p>
+<h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roles</h2>
+<p>Botream starts with four roles. Administrators can change them and add their own under <strong>Administration → Roles</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Typical user</th>
+<th>Permissions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Admin</strong></td>
+<td>Platform administrator</td>
+<td>All permissions, always (also those added in later versions).</td>
+</tr>
+<tr>
+<td><strong>Developer</strong></td>
+<td>RPA developer</td>
+<td>Edit tasks, Debug tasks, Run tasks, See all runs, Manage schedules, Manage triggers, Manage queues, Manage global values, Use every vault.</td>
+</tr>
+<tr>
+<td><strong>Runner</strong></td>
+<td>Operator</td>
+<td>Run tasks.</td>
+</tr>
+<tr>
+<td><strong>User</strong></td>
+<td>Business user</td>
+<td>None: the dashboard and their Inbox only.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Admin</strong> is built in: it cannot be renamed, changed or deleted, and at least one active user always keeps it. Developer, Runner and User are ordinary roles: rename them, change their permissions or delete them when nobody has them any more.</p>
+<h3 id="permissions"><a class="anchor" href="#permissions" aria-hidden="true">#</a>Permissions</h3>
+<p>These are the permissions a role can have. The server checks them on every request, and a change applies at once: people do not need to sign in again. Their menu follows when they come back to the Botream tab (or within a few minutes).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Permission</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tasks</td>
+<td><strong>Edit tasks</strong></td>
+<td>Create, edit and delete tasks and folders; capture elements, record, use the AI generator and healing suggestions.</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td><strong>Debug tasks</strong></td>
+<td>Debug tasks, run local copies and run selected blocks from the editor.</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td><strong>Run tasks</strong></td>
+<td>Start, pause and stop runs from the Run dialog or the <a href="api">API</a>; see their own runs, the queues, and the vaults granted to them.</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td><strong>Release task locks</strong></td>
+<td>Release another user&#39;s lock on a pulled task (their local changes are discarded).</td>
+</tr>
+<tr>
+<td>Runs and automation</td>
+<td><strong>See all runs</strong></td>
+<td>See every run and its live log, not only the runs they started.</td>
+</tr>
+<tr>
+<td>Runs and automation</td>
+<td><strong>Manage schedules</strong></td>
+<td>Create, change, delete and run <a href="schedules">schedules</a>.</td>
+</tr>
+<tr>
+<td>Runs and automation</td>
+<td><strong>Manage triggers</strong></td>
+<td>Create, change and delete event triggers.</td>
+</tr>
+<tr>
+<td>Runs and automation</td>
+<td><strong>Manage queues</strong></td>
+<td>Create, change and delete <a href="queues">work queues</a>; add, retry and delete their items.</td>
+</tr>
+<tr>
+<td>Runs and automation</td>
+<td><strong>Manage global values</strong></td>
+<td>See and change the global values tasks use (<code>$Global.Name$</code>).</td>
+</tr>
+<tr>
+<td>Credentials</td>
+<td><strong>Use every vault</strong></td>
+<td>Read every vault and use its credentials without a grant.</td>
+</tr>
+<tr>
+<td>Credentials</td>
+<td><strong>Manage vaults</strong></td>
+<td>Create, change and delete vaults, their credentials and who may use them.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>Manage users and roles</strong></td>
+<td>Create and change users, their roles and the roles themselves.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>Manage agents</strong></td>
+<td>Approve and change agents and agent groups, the registration token, installers and updates.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>Manage settings</strong></td>
+<td>Change system settings and directory sign-in.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See the audit log</strong></td>
+<td>Search the audit log.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See system health</strong></td>
+<td>See SQL Server, scheduler and process health details.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See performance</strong></td>
+<td>See and export the <a href="performance">performance report</a> and manage business units.</td>
+</tr>
+</tbody></table>
+</div><p>Everyone who signs in sees the dashboard and their <a href="inbox">Inbox</a>, whatever their roles.</p>
+<blockquote class="callout important"><p><strong>Important:</strong> <strong>Manage users and roles</strong> and <strong>Manage settings</strong> are powerful: give them only to people you trust with the whole platform. Some things stay with members of the <strong>Admin</strong> role whatever the permissions: giving the Admin role, changing, resetting or deactivating Admin accounts, changing the Admin role, the directory (LDAP) settings, the <a href="licenses">license</a> and uploading agent installers. Changing where a stored password or key is sent (the mail server or its user name, the directory&#39;s lookup account, the AI address) needs that password or key to be entered again.</p>
+</blockquote>
+<h3 id="pages-per-role"><a class="anchor" href="#pages-per-role" aria-hidden="true">#</a>Pages and permissions</h3>
+<p>The menu shows only the pages a user&#39;s permissions open:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Permission (any of)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dashboard</strong>, <strong>Inbox</strong></td>
+<td>Everyone (without Run tasks or See all runs the dashboard is a welcome page without run figures)</td>
+</tr>
+<tr>
+<td><strong>Tasks</strong>, <strong>Selector health</strong></td>
+<td>Edit tasks</td>
+</tr>
+<tr>
+<td><strong>Executions</strong></td>
+<td>Run tasks, See all runs</td>
+</tr>
+<tr>
+<td><strong>Schedules</strong></td>
+<td>Manage schedules</td>
+</tr>
+<tr>
+<td><strong>Triggers</strong></td>
+<td>Manage triggers</td>
+</tr>
+<tr>
+<td><strong>Queues</strong></td>
+<td>Run tasks, Manage queues</td>
+</tr>
+<tr>
+<td><strong>Global values</strong></td>
+<td>Manage global values</td>
+</tr>
+<tr>
+<td><strong>Vaults</strong></td>
+<td>Run tasks, Use every vault, Manage vaults</td>
+</tr>
+<tr>
+<td><strong>Administration → Users</strong>, <strong>Roles</strong></td>
+<td>Manage users and roles</td>
+</tr>
+<tr>
+<td><strong>Administration → Agents</strong></td>
+<td>Manage agents</td>
+</tr>
+<tr>
+<td><strong>Administration → Settings</strong></td>
+<td>Manage settings</td>
+</tr>
+<tr>
+<td><strong>Administration → Performance</strong></td>
+<td>See performance</td>
+</tr>
+<tr>
+<td><strong>Administration → Audit log</strong></td>
+<td>See the audit log</td>
+</tr>
+<tr>
+<td><strong>Administration → System health</strong></td>
+<td>See system health</td>
+</tr>
+<tr>
+<td><strong>Administration → Licenses</strong></td>
+<td>Members of the Admin role only</td>
+</tr>
+</tbody></table>
+</div><h3 id="manage-roles"><a class="anchor" href="#manage-roles" aria-hidden="true">#</a>Manage roles</h3>
+<p>Open <strong>Administration → Roles</strong>. The list shows each role with its description, how many permissions it has (Admin: <strong>All permissions</strong>), its directory groups and how many active users have it.</p>
+<ul>
+<li><strong>New role</strong> opens the role form: <strong>Name</strong> (unique, at most 50 characters), <strong>Description</strong>, the <strong>Permissions</strong> grouped as in the table above (tick a group&#39;s box to tick all of it; each permission says what it allows) and <strong>Directory groups</strong> (see <a href="#directory-sign-in">Directory sign-in</a>).</li>
+<li><strong>Edit</strong> opens the same form, with the users who have the role. For <strong>Admin</strong> only the description and the directory groups can change.</li>
+<li><strong>Delete</strong> removes a role nobody has (deactivated users count too). Vault access given to the role ends with it. Admin cannot be deleted.</li>
+</ul>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Make roles from what people do, for example <em>Finance operator</em> with <strong>Run tasks</strong>, and give a vault to that role. Someone who also builds tasks gets <em>Developer</em> as a second role.</p>
+</blockquote>
+<h2 id="manage-users"><a class="anchor" href="#manage-users" aria-hidden="true">#</a>Manage users</h2>
+<p>Open <strong>Administration → Users</strong>. The list shows each user&#39;s name, username and email, <strong>Roles</strong>, <strong>Status</strong> (<strong>Active</strong> or <strong>Inactive</strong>) and <strong>Last login</strong>. Search by name, username or email.</p>
+<h3 id="add-a-user"><a class="anchor" href="#add-a-user" aria-hidden="true">#</a>Add a user</h3>
+<p>Click <strong>Add user</strong> and fill in the <strong>New user</strong> dialog:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Username</strong></td>
+<td>At least 3 characters: letters, digits, <code>.</code>, <code>_</code> and <code>-</code>. It cannot be changed later.</td>
+</tr>
+<tr>
+<td><strong>Email</strong></td>
+<td>A valid address; each address can belong to one user only.</td>
+</tr>
+<tr>
+<td><strong>First name</strong>, <strong>Last name</strong></td>
+<td>Optional.</td>
+</tr>
+<tr>
+<td><strong>Password</strong></td>
+<td>See the password policy below.</td>
+</tr>
+<tr>
+<td><strong>Roles</strong></td>
+<td>One or more roles. The user may do what any of them allows.</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Whether the user can sign in.</td>
+</tr>
+</tbody></table>
+</div><h3 id="edit-a-user"><a class="anchor" href="#edit-a-user" aria-hidden="true">#</a>Edit a user</h3>
+<p>Choose <strong>Edit</strong> in the row&#39;s menu, or double-click the row. Leave <strong>New password</strong> blank to keep the current password.</p>
+<p>A change of roles applies to the user&#39;s next click; they stay signed in. Changing a user&#39;s password, or deactivating them, signs them out on every device at once.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> You cannot remove the Admin role from yourself or deactivate your own account, and at least one active user must always keep the Admin role.</p>
+</blockquote>
+<h3 id="deactivate-a-user"><a class="anchor" href="#deactivate-a-user" aria-hidden="true">#</a>Deactivate a user</h3>
+<p>Choose <strong>Deactivate</strong> in the row&#39;s menu. The user is signed out immediately and can no longer log in. Users are never deleted: their history, such as the runs they started and their audit entries, stays intact. To let them back in, edit the user and switch <strong>Active</strong> on.</p>
+<h2 id="directory-sign-in"><a class="anchor" href="#directory-sign-in" aria-hidden="true">#</a>Directory sign-in (Active Directory / LDAP)</h2>
+<p>People can sign in with their Active Directory (or other LDAP directory) user name and password instead of a password kept by Botream. Set it up under <strong>Administration → Settings → Directory (LDAP)</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Example</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Sign in with directory accounts</strong></td>
+<td>on</td>
+<td>Local accounts keep working.</td>
+</tr>
+<tr>
+<td><strong>Directory server</strong></td>
+<td><code>ldaps://dc01.company.local:636</code></td>
+<td><code>ldaps://</code> (encrypted) is recommended. Several servers separated by spaces: the next is tried when one is down.</td>
+</tr>
+<tr>
+<td><strong>Search base</strong></td>
+<td><code>DC=company,DC=local</code></td>
+<td>Where users are looked up.</td>
+</tr>
+<tr>
+<td><strong>Sign-in domain</strong></td>
+<td><code>company.local</code></td>
+<td>Active Directory: <code>ali</code> signs in as <code>ali@company.local</code>.</td>
+</tr>
+<tr>
+<td><strong>Lookup account</strong> and its password</td>
+<td><code>CN=svc-botream,OU=Service,DC=company,DC=local</code></td>
+<td>Optional with Active Directory; needed for other directories.</td>
+</tr>
+<tr>
+<td><strong>User name attribute</strong></td>
+<td><code>sAMAccountName</code></td>
+<td><code>uid</code> for most other directories.</td>
+</tr>
+</tbody></table>
+</div><p>Which roles directory users get is set on the roles: open a role under <strong>Administration → Roles</strong> and enter its <strong>Directory groups</strong>, as group names (for example <code>Botream Admins</code>) or full DNs. <code>*</code> gives the role to every directory user.</p>
+<ul>
+<li>People sign in as <code>ali</code>, <code>COMPANY\ali</code> or <code>ali@company.local</code>. The directory checks the password; Botream never stores it.</li>
+<li>The first sign-in creates the Botream account (name and email from the directory). Every sign-in sets the roles again from the groups: the person gets <strong>every</strong> role whose directory groups include one of their groups, nested groups included in Active Directory. Someone who gets no role cannot sign in.</li>
+<li>On <strong>Users</strong>, directory accounts carry a <strong>Directory</strong> tag. Their password and roles cannot be changed in Botream; <strong>Deactivate</strong> keeps them out.</li>
+<li>A local account is never taken over by a directory account of the same name.</li>
+<li><strong>Test sign-in</strong> on the settings card tries an account with the saved settings and shows its groups and the roles it would get, without creating anything.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> Before roles had directory groups, the groups were four settings (Admin, Developer, Runner and User groups). An upgrade moves them to the directory groups of those four roles.</p>
+</blockquote>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Keep one local Admin account, so you can still sign in when the directory cannot be reached.</p>
+</blockquote>
+<h2 id="password-policy"><a class="anchor" href="#password-policy" aria-hidden="true">#</a>Password policy</h2>
+<p>Passwords must:</p>
+<ul>
+<li>be 8 to 128 characters long,</li>
+<li>contain at least one letter,</li>
+<li>contain at least one digit.</li>
+</ul>
+<p>Passwords are stored only as bcrypt hashes; nobody, administrators included, can read them.</p>
+<h2 id="signing-in-and-sessions"><a class="anchor" href="#signing-in-and-sessions" aria-hidden="true">#</a>Signing in and sessions</h2>
+<ul>
+<li>Sign in with your username and password. A failed sign-in does not tell whether the username exists.</li>
+<li>Sign-in attempts are rate limited per minute (10 by default), so passwords cannot be guessed quickly.</li>
+<li>After 5 failed sign-ins with one user name, that name waits before it may try again: 30 seconds, then twice as long after each further failure, up to 15 minutes, from any computer. The wait applies to names that do not exist too, so it does not tell which accounts exist. A successful sign-in clears the count.</li>
+<li>Behind a reverse proxy, set <code>TRUST_PROXY</code> in the server&#39;s configuration so the limits see each person&#39;s own address (see <a href="install-server">Install the server</a>).</li>
+<li>After sign-in, the browser holds a short-lived access token (15 minutes by default) and a refresh cookie (7 days by default) that renews it in the background. You stay signed in while you use Botream, also across tabs.</li>
+<li><strong>Sign out</strong> in the user menu (top right) ends the session.</li>
+<li>If a refresh token that was already used is presented again, Botream treats it as stolen: it ends all sessions of that user and records the event in the audit log.</li>
+</ul>
+<p>The token lifetimes and the sign-in rate limit are part of the server&#39;s configuration file; see <a href="install-server">Install the server</a>.</p>
+<h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Audit</h2>
+<p>Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes (with the roles before and after) and deactivation, and roles created, changed and deleted are recorded in the <a href="monitoring#audit-log">audit log</a>. Failed sign-ins include the reason, for example an unknown user, a wrong password, a directory account that gets no role or an unreachable directory. <strong>Test sign-in</strong> on the settings page is recorded too.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="performance"><span>Previous</span>Performance measurement</a>
+      <a class="next" href="settings"><span>Next</span>Settings</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#roles">Roles</a></li><li class="d3"><a href="#permissions">Permissions</a></li><li class="d3"><a href="#pages-per-role">Pages and permissions</a></li><li class="d3"><a href="#manage-roles">Manage roles</a></li><li class="d2"><a href="#manage-users">Manage users</a></li><li class="d3"><a href="#add-a-user">Add a user</a></li><li class="d3"><a href="#edit-a-user">Edit a user</a></li><li class="d3"><a href="#deactivate-a-user">Deactivate a user</a></li><li class="d2"><a href="#directory-sign-in">Directory sign-in (Active Directory / LDAP)</a></li><li class="d2"><a href="#password-policy">Password policy</a></li><li class="d2"><a href="#signing-in-and-sessions">Signing in and sessions</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

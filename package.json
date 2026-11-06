@@ -24,6 +24,7 @@
     "docs:pdf":"node scripts/build-install-guide.mjs",
     "docs:shots": "node scripts/build-if-stale.mjs packages/shared dist/index.js && node scripts/build-if-stale.mjs extension dist/popup.html && playwright test -c e2e/playwright.docs.config.ts",
     "site:downloads": "node scripts/publish-site-downloads.mjs",
+    "site:en": "node scripts/build-site-en.mjs",
     "docs:site": "pnpm --filter @task1/shared build && node scripts/build-docs-site.mjs",
     "explore:eval": "pnpm --filter @task1/shared build && node scripts/explore-eval.mjs",
     "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"

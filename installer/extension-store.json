@@ -1,5 +1,5 @@
 {
   "_comment": "Store ids of the published Botream extension (32 letters a-p). With them the agent installer installs the extension from the Chrome Web Store and Edge Add-ons by default (works on machines that are not managed); empty: only from the Botream server. See extension/store/README.md.",
-  "chrome": "",
+  "chrome": "oioopiolphcoacfpmfokjnfjmkhjhfgn",
   "edge": ""
 }

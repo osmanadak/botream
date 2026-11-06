@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding elements reliably · Botream Docs</title>
+<meta name="description" content="Pages and windows change, and a selector that worked yesterday can stop finding its element today. Botream keeps tasks running with fallback locators, anchors and self-healing, and selector health tells you which captures to renew before they break.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements" aria-current="page">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Finding elements reliably</h1>
+      <p>Pages and windows change, and a selector that worked yesterday can stop finding its element today. Botream keeps tasks running with fallback locators, anchors and self-healing, and selector health tells you which captures to renew before they break.</p>
+<h2 id="how-an-element-is-found"><a class="anchor" href="#how-an-element-is-found" aria-hidden="true">#</a>How an element is found</h2>
+<p>For <code>capture</code> and <code>desktop</code> element actions, the agent tries in this order:</p>
+<ol>
+<li>The command&#39;s own locator: <code>--dompath</code> for web, <code>--by</code>/<code>--target</code> for desktop.</li>
+<li><strong>Fallback locators</strong>: yours from <code>--fallback</code>, then alternatives built from the object properties table.</li>
+<li><strong>Self-healing</strong>: the most similar element, compared by the object properties captured with the command.</li>
+</ol>
+<p>The run continues, with a warning in the log, whenever step 2 or 3 found the element. When nothing is found, the step fails and the nearest <code>catch</code> handles it.</p>
+<h2 id="fallback-locators"><a class="anchor" href="#fallback-locators" aria-hidden="true">#</a>Fallback locators</h2>
+<p><code>--fallback</code> lists other locators, separated by <code>||</code>, that are tried in order when the first one finds nothing:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#save-btn&quot;</span> <span class="tok-param">--fallback:</span><span class="tok-str">&quot;//button[normalize-space(.)='Save'] || [data-testid=save]&quot;</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>automationid <span class="tok-param">--target:</span><span class="tok-str">&quot;btnSave&quot;</span> <span class="tok-param">--fallback:</span><span class="tok-str">&quot;name=Save || classname=SaveButton&quot;</span></code></pre>
+<ul>
+<li><strong>Web:</strong> any XPath or CSS selector.</li>
+<li><strong>Desktop:</strong> <code>name=…</code>, <code>automationid=…</code>, <code>classname=…</code>, or an XPath.</li>
+</ul>
+<h3 id="automatic-fallbacks"><a class="anchor" href="#automatic-fallbacks" aria-hidden="true">#</a>Automatic fallbacks</h3>
+<p>You do not have to write fallbacks for captured elements. When a run starts, Botream completes the list from the whole <strong>Object properties</strong> table:</p>
+<ul>
+<li>First, the checked properties without the index, the XPath and the DOM XPath, because a changed position is the most common break. When the XPath or the DOM XPath is checked, the captured position among those properties&#39; matches (the unchecked index) is tried before them.</li>
+<li>Then the captured <strong>XPath</strong> alone (unless it is a position from the page root).</li>
+<li>Then the element type with one identifying property each: test id, id, name, aria-label, placeholder, title, <code>for</code>, link, source, alt text, text or value for web; AutomationId, Name, help text or class name for desktop.</li>
+</ul>
+<p>Values that look generated (hex strings, GUIDs, framework counters, long digit runs) are skipped. Your stored task is not changed.</p>
+<h3 id="what-happens-when-a-fallback-is-used"><a class="anchor" href="#what-happens-when-a-fallback-is-used" aria-hidden="true">#</a>What happens when a fallback is used</h3>
+<p>The action runs with the first locator. Only when it fails <em>and</em> the element really is not there does the agent take the first fallback that finds it, log a <strong>warning</strong> (&quot;Not found: … Using the fallback … re-capture the element&quot;) and continue. <code>exists</code> is true when any locator matches, and <code>wait --type:element</code> and <code>wait --type:desktopelement</code> also accept a fallback that appears.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> A fallback warning means the page changed. Capture the element again before the fallbacks run out too.</p>
+</blockquote>
+<h2 id="anchors"><a class="anchor" href="#anchors" aria-hidden="true">#</a>Anchors</h2>
+<p>Some elements have nothing unique about them: five identical edit boxes in an old form, a price cell in a grid. An <strong>anchor</strong> is a nearby element that does not change, such as a label or a heading. When the locator matches several elements, the one closest to the anchor is used.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;input.f&quot;</span> <span class="tok-param">--anchor:</span><span class="tok-str">&quot;//label[.='Amount']&quot;</span> <span class="tok-param">--anchorposition:</span>right <span class="tok-param">--value:</span><span class="tok-var">$amount$</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>classname <span class="tok-param">--target:</span><span class="tok-str">&quot;Edit&quot;</span> <span class="tok-param">--anchor:</span><span class="tok-str">&quot;name=Amount&quot;</span> <span class="tok-param">--anchorposition:</span>right <span class="tok-param">--value:</span><span class="tok-var">$amount$</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>--anchorposition</code></th>
+<th>Picks</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>near</code> (default)</td>
+<td>The match whose centre is closest to the anchor.</td>
+</tr>
+<tr>
+<td><code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td>
+<td>The closest match on that side of the anchor. The command fails when no match lies on that side.</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>Web:</strong> <code>--anchor</code> is a selector.</li>
+<li><strong>Desktop:</strong> <code>--anchor</code> is <code>name=Amount</code>, <code>automationid=lblTotal</code>, <code>classname=Static</code> or an XPath. Anchors do not work with <code>--by:index</code>.</li>
+<li><strong>Capturing:</strong> click <strong>Capture</strong> next to <strong>Anchor</strong> and click the label or heading. Only its selector is kept: the anchor is a reference point, not the element the command acts on.</li>
+</ul>
+<p>This is how you automate legacy applications without ids: &quot;the edit box to the right of the <em>Amount</em> label&quot;.</p>
+<h2 id="self-healing"><a class="anchor" href="#self-healing" aria-hidden="true">#</a>Self-healing</h2>
+<p>When neither the locator nor any fallback finds the element, self-healing looks for the element that is most similar to the one you captured, and uses it if it is similar enough.</p>
+<p>It works for <code>capture</code> and <code>desktop</code> element actions (not for <code>exists</code> and not for waits), and only for commands with captured object properties. Commands typed in by hand have none and are not healed.</p>
+<h3 id="how-similarity-works"><a class="anchor" href="#how-similarity-works" aria-hidden="true">#</a>How similarity works</h3>
+<ul>
+<li><strong>Candidates</strong> are the visible elements of the same HTML tag in the page or frame, or the elements of the same control type in the window. A button is only ever replaced by a button.</li>
+<li><strong>Each property is compared</strong> with the captured value: an exact or wildcard match counts fully (comparisons kept from older tasks: Contains, Starts with and Ends with count as wildcards, Not equal to values are left out), labels and texts count by how many words and characters they share, classes by the class names they share.</li>
+<li><strong>Identifying properties weigh most:</strong> id, name and test ids (web), AutomationId and Name (desktop). Then the text, aria-label and placeholder; less for title, link, type, role and class; least for the value.</li>
+<li><strong>Position is ignored:</strong> the DOM XPath and the index are left out, because a moved element is exactly what healing should find.</li>
+<li>The result is a score from 0 to 100 %.</li>
+</ul>
+<p>The best candidate is used when its score reaches the <strong>Minimum similarity</strong> (90 % by default) and no other candidate is almost as similar: when two candidates are within 2 points of each other, none is guessed.</p>
+<h3 id="what-you-see-in-the-run"><a class="anchor" href="#what-you-see-in-the-run" aria-hidden="true">#</a>What you see in the run</h3>
+<ul>
+<li><strong>Healed:</strong> the log shows a warning such as &quot;Self-healed: used … (93 % similar)&quot; and the run continues.</li>
+<li><strong>Not healed:</strong> the step fails with the original error plus a line such as &quot;Self-healing: the most similar element, button &quot;Save&quot;, is 72 % similar; 90 % is needed&quot;.</li>
+</ul>
+<h3 id="settings"><a class="anchor" href="#settings" aria-hidden="true">#</a>Settings</h3>
+<p>Administrators set the defaults under <a href="settings#self-healing">Self-healing settings</a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Heal elements that are not found</strong></td>
+<td>On</td>
+<td>Use the most similar element when it is similar enough.</td>
+</tr>
+<tr>
+<td><strong>Minimum similarity</strong></td>
+<td>90 %</td>
+<td>How similar an element must be (50–100 %). Below this the step fails with the best score in its message.</td>
+</tr>
+<tr>
+<td><strong>Only suggest for clicks that cannot be undone</strong></td>
+<td>On</td>
+<td>See below.</td>
+</tr>
+<tr>
+<td><strong>Report elements changed below</strong></td>
+<td>95 %</td>
+<td>The drift warning of <a href="#selector-health">selector health</a>.</td>
+</tr>
+</tbody></table>
+</div><h3 id="task-policy"><a class="anchor" href="#task-policy" aria-hidden="true">#</a>Task policy</h3>
+<p>Each task can override the setting. In the task list, choose <strong>Edit details</strong>; in <strong>Task details</strong>, under <strong>Self-healing</strong>, set <strong>When an element is not found</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>As in the settings</strong></td>
+<td>Follows <strong>Heal elements that are not found</strong>.</td>
+</tr>
+<tr>
+<td><strong>Use the most similar element</strong></td>
+<td>Heals, whatever the setting says.</td>
+</tr>
+<tr>
+<td><strong>Only suggest it (the step fails)</strong></td>
+<td>Runs fail as before, and the editor shows the element self-healing would have used.</td>
+</tr>
+<tr>
+<td><strong>Off</strong></td>
+<td>No self-healing for this task.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Only suggest it</strong> suits tasks whose clicks must never reach a wrong element. Tasks called through <code>runtask</code> follow their own policy.</p>
+<h3 id="clicks-that-cannot-be-undone"><a class="anchor" href="#clicks-that-cannot-be-undone" aria-hidden="true">#</a>Clicks that cannot be undone</h3>
+<p>With <strong>Only suggest for clicks that cannot be undone</strong> on, a click, double click or submit is never healed when the captured or the found element is labelled Delete, Remove, Send, Submit, Approve, Confirm, Pay, Transfer, Purchase, Buy, Sign or Publish (also Sil, Kaldır, Gönder, Onayla, Öde, Satın al, İmzala, Yayınla). The text, aria-label, value, title and name are checked. The most similar element is only suggested and the step fails.</p>
+<h3 id="applying-a-suggestion-in-the-editor"><a class="anchor" href="#applying-a-suggestion-in-the-editor" aria-hidden="true">#</a>Applying a suggestion in the editor</h3>
+<p>After a run with healing, the commands concerned show a <strong>Healed</strong> badge in the editor. Select the block to see the suggestion in the properties panel:</p>
+<ul>
+<li><strong>Self-healed</strong> in N runs: the element was not found, so a similar one was used.</li>
+<li><strong>Not found</strong> in N runs: self-healing found a similar element but did not use it (the task only suggests, or the click cannot be undone), so the step failed.</li>
+</ul>
+<p>The card names the element used and offers two buttons:</p>
+<ul>
+<li><strong>Apply</strong> puts that element&#39;s properties into the <strong>Object properties</strong> table (the same checks where it has them, index unchecked) and rebuilds the selector, so the task finds it directly. Save the task to keep the change.</li>
+<li><strong>Dismiss</strong> forgets the suggestion.</li>
+</ul>
+<p>Applying and dismissing are recorded in the audit log.</p>
+<h2 id="selector-health"><a class="anchor" href="#selector-health" aria-hidden="true">#</a>Selector health</h2>
+<p>Selector health measures every captured element in normal runs, with no extra runs: just before each <code>capture</code> or <code>desktop</code> element action, the element is read and compared with the capture. The comparison uses the same score as self-healing, but leaves out the web text and value, since those are the data a task reads, not a sign that the page changed.</p>
+<h3 id="statuses"><a class="anchor" href="#statuses" aria-hidden="true">#</a>Statuses</h3>
+<p>A selector&#39;s status comes from its latest run:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Broken</strong></td>
+<td>The element was not found: the step failed.</td>
+</tr>
+<tr>
+<td><strong>Healed</strong></td>
+<td>Self-healing used a similar element. Apply the suggestion in the editor.</td>
+</tr>
+<tr>
+<td><strong>Fallback</strong></td>
+<td>Found by a fallback locator only. Re-capture the element.</td>
+</tr>
+<tr>
+<td><strong>Drifting</strong></td>
+<td>Found, but less similar to the capture than <strong>Report elements changed below</strong> (95 % by default). Re-capture it before the selector breaks.</td>
+</tr>
+<tr>
+<td><strong>Healthy</strong></td>
+<td>Found by its own locator, as captured.</td>
+</tr>
+</tbody></table>
+</div><h3 id="the-selector-health-page"><a class="anchor" href="#the-selector-health-page" aria-hidden="true">#</a>The Selector health page</h3>
+<p><strong>Selector health</strong> in the main menu (<strong>Edit tasks</strong> permission) lists the measured selectors that need attention, worst first, for the last <strong>24 hours</strong>, <strong>7 days</strong> or <strong>30 days</strong>:</p>
+<ul>
+<li><strong>Status</strong>, <strong>Task</strong>, <strong>Line</strong> and <strong>Command</strong>.</li>
+<li><strong>Similarity</strong> in the latest run, and the lowest of the period.</li>
+<li><strong>Runs</strong> and <strong>Last run</strong> (a link to that execution).</li>
+</ul>
+<p>Only selectors that need attention are listed; healthy ones are counted above the list. You see the runs of public versions and the runs of your own local copies: the <strong>Task</strong> column marks each row <strong>Local</strong> or <strong>Public</strong>. Filter by status, and click a row to open the task where that run came from (your local copy or the public version) with the command&#39;s block selected and scrolled into view. Only commands with captured object properties are measured: capture elements with the Capture button or the recorder.</p>
+<h3 id="warnings-in-the-editor"><a class="anchor" href="#warnings-in-the-editor" aria-hidden="true">#</a>Warnings in the editor</h3>
+<p>The editor marks the element commands whose selectors need attention, from the runs of the last 7 days:</p>
+<ul>
+<li>The block shows a badge with the status (<strong>Broken</strong>, <strong>Healed</strong>, <strong>Fallback</strong> or <strong>Drifting</strong>); its tooltip gives the similarity and the number of runs.</li>
+<li>Selecting the block shows a <strong>Selector health</strong> warning at the top of its properties, with links to the latest run and to the Selector health page.</li>
+</ul>
+<p>In your local copy, the runs of your local copy count first, then the public runs; in the public version only public runs count. A healed command that has a healing suggestion shows the suggestion instead. The warning goes away after a run that finds the element by its own locator, for example after you re-capture it.</p>
+<h3 id="dashboard-card"><a class="anchor" href="#dashboard-card" aria-hidden="true">#</a>Dashboard card</h3>
+<p>The <strong>Selector health</strong> card on the dashboard shows:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Steps healed</strong></td>
+<td>Element steps where self-healing used a similar element.</td>
+</tr>
+<tr>
+<td><strong>Saved by fallbacks</strong></td>
+<td>Element steps a fallback locator found.</td>
+</tr>
+<tr>
+<td><strong>Failures prevented</strong></td>
+<td>Runs that completed only because an element was healed or found by a fallback.</td>
+</tr>
+<tr>
+<td><strong>Drifting</strong>, <strong>Broken</strong>, <strong>Healthy</strong></td>
+<td>Selectors by status.</td>
+</tr>
+</tbody></table>
+</div><p><strong>View report</strong> opens the Selector health page.</p>
+<h3 id="daily-email"><a class="anchor" href="#daily-email" aria-hidden="true">#</a>Daily email</h3>
+<p>Under <a href="settings#notifications">Notifications settings</a>, <strong>Daily selector health report</strong> takes the addresses that get a daily email listing the selectors that are broken, healed, found by a fallback or drifting. <strong>Send the selector health report at</strong> sets the hour (server time, default 6). The email covers the last 24 hours and is sent only when something is not healthy. It needs the mail (SMTP) settings.</p>
+<h2 id="best-practices-for-stable-selectors"><a class="anchor" href="#best-practices-for-stable-selectors" aria-hidden="true">#</a>Best practices for stable selectors</h2>
+<ul>
+<li><strong>Capture, don&#39;t type.</strong> Captured commands carry object properties, which give you automatic fallbacks, self-healing and selector health. Hand-written selectors get none of these.</li>
+<li><strong>Check what the element is, not only where it is.</strong> Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the <strong>XPath</strong> together with them (the <strong>DOM XPath</strong> only when the XPath does not find exactly this element): the run finds exactly the captured element, and when the page changes the fallbacks (the same properties without the XPath) find it again. Leave <strong>Index</strong> unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.</li>
+<li><strong>Use wildcards for changing parts.</strong> <code>Invoice*</code> instead of <code>Invoice 2026-10-06</code>, <code>*total*</code> instead of a full sentence.</li>
+<li><strong>Use variables for data-driven elements.</strong> An inner text of <code>$customerName$</code> finds the row for the current customer.</li>
+<li><strong>Anchor anonymous fields</strong> to their labels instead of counting them with an index.</li>
+<li><strong>Watch the warnings.</strong> A fallback or healing warning in the log, a <strong>Healed</strong> badge or a <strong>Drifting</strong> status means the application changed. Re-capture or apply the suggestion while the task still works.</li>
+<li><strong>Keep risky clicks protected.</strong> Leave <strong>Only suggest for clicks that cannot be undone</strong> on, and use <strong>Only suggest it</strong> for tasks that move money or send messages.</li>
+<li><strong>Wait for the page, not the clock.</strong> Use <code>wait --type:element</code> or a <code>--timeout</code> rather than fixed delays, so slow pages do not look like broken selectors.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="sap"><span>Previous</span>SAP automation</a>
+      <a class="next" href="error-handling"><span>Next</span>Error handling and retries</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-an-element-is-found">How an element is found</a></li><li class="d2"><a href="#fallback-locators">Fallback locators</a></li><li class="d3"><a href="#automatic-fallbacks">Automatic fallbacks</a></li><li class="d3"><a href="#what-happens-when-a-fallback-is-used">What happens when a fallback is used</a></li><li class="d2"><a href="#anchors">Anchors</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d3"><a href="#how-similarity-works">How similarity works</a></li><li class="d3"><a href="#what-you-see-in-the-run">What you see in the run</a></li><li class="d3"><a href="#settings">Settings</a></li><li class="d3"><a href="#task-policy">Task policy</a></li><li class="d3"><a href="#clicks-that-cannot-be-undone">Clicks that cannot be undone</a></li><li class="d3"><a href="#applying-a-suggestion-in-the-editor">Applying a suggestion in the editor</a></li><li class="d2"><a href="#selector-health">Selector health</a></li><li class="d3"><a href="#statuses">Statuses</a></li><li class="d3"><a href="#the-selector-health-page">The Selector health page</a></li><li class="d3"><a href="#warnings-in-the-editor">Warnings in the editor</a></li><li class="d3"><a href="#dashboard-card">Dashboard card</a></li><li class="d3"><a href="#daily-email">Daily email</a></li><li class="d2"><a href="#best-practices-for-stable-selectors">Best practices for stable selectors</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

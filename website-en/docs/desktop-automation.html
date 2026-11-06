@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop automation · Botream Docs</title>
+<meta name="description" content="Botream automates Windows programs through Windows UI Automation: you name a window with a window variable and work with its buttons, fields, lists and menus through the desktop command.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation" aria-current="page">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Desktop automation</h1>
+      <p>Botream automates Windows programs through Windows UI Automation: you name a window with a window variable and work with its buttons, fields, lists and menus through the <a href="commands-desktop#desktop">desktop</a> command.</p>
+<h2 id="window-variables"><a class="anchor" href="#window-variables" aria-hidden="true">#</a>Window variables</h2>
+<p>Every desktop command works on a window, given as <code>--window:$name$</code>. There are three ways to get a window variable:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>How</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>set --name:erp --type:window --path:&quot;erp.exe&quot; --title:&quot;*Invoice*&quot;</code></td>
+<td>A <strong>pattern</strong>: each command uses the first open window that matches.</td>
+</tr>
+<tr>
+<td><code>window --action:open --path:&quot;notepad.exe&quot; --output:editor</code></td>
+<td>Starts the program and binds <strong>its</strong> window.</td>
+</tr>
+<tr>
+<td><code>window --action:attach --title:&quot;*Invoice*&quot; --path:&quot;erp.exe&quot; --output:erp</code></td>
+<td>Binds a window that is <strong>already open</strong>.</td>
+</tr>
+</tbody></table>
+</div><h3 id="wildcards"><a class="anchor" href="#wildcards" aria-hidden="true">#</a>Wildcards</h3>
+<p>Title and path both accept <code>*</code> wildcards:</p>
+<ul>
+<li>Title: <code>*Notepad*</code>, <code>* - Google Chrome</code>, <code>Report*</code></li>
+<li>Path: <code>erp.exe</code>, <code>C:\Program Files\*\EXCEL.EXE</code></li>
+</ul>
+<p>Use the program name rather than a full path where you can: the task then also works on machines where the program is installed in another folder. Store apps have no program path; identify them by title.</p>
+<h3 id="patterns-and-handles"><a class="anchor" href="#patterns-and-handles" aria-hidden="true">#</a>Patterns and handles</h3>
+<p>A variable from <code>window --action:open</code> or <code>window --action:attach</code> pins one specific window (its handle). This tells two windows of the same program apart, for example two documents of the same editor. Using such a variable after its window closed fails with &quot;has been closed&quot;. A <code>set --type:window</code> variable stays a pattern and finds whichever matching window is open.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">window</span> <span class="tok-param">--action:</span>open <span class="tok-param">--path:</span><span class="tok-str">&quot;notepad.exe&quot;</span> <span class="tok-param">--output:</span>editor
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--window:</span><span class="tok-var">$editor$</span> <span class="tok-param">--by:</span>classname <span class="tok-param">--target:</span><span class="tok-str">&quot;Edit&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Hello&quot;</span>
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>close <span class="tok-param">--window:</span><span class="tok-var">$editor$</span></code></pre>
+<p><code>window --action:open</code> waits up to <code>--timeout</code> for the window; for launchers that open another program, give the <code>--title</code> of the window to wait for.</p>
+<h3 id="creating-window-variables-in-the-editor"><a class="anchor" href="#creating-window-variables-in-the-editor" aria-hidden="true">#</a>Creating window variables in the editor</h3>
+<ul>
+<li>Next to a <strong>Window</strong> field, <strong>New</strong> creates a window variable from one of the windows open on the agent machine.</li>
+<li>Next to a <strong>Title</strong> field, <strong>Choose</strong> lists the open windows and fills <strong>Title</strong> and <strong>Path</strong> (the path is reduced to the program name).</li>
+<li>When several agents are online, both lists first ask for the agent whose windows you want to see; the agent you last used in this browser (else your own workstation) is already selected.</li>
+<li>When you capture an element and the command has no window yet, the editor reuses a window variable for that program or declares a new one (<code>$window1$</code>, <code>$window2$</code>…) at the top of the task.</li>
+</ul>
+<h3 id="window-actions"><a class="anchor" href="#window-actions" aria-hidden="true">#</a>Window actions</h3>
+<p><a href="commands-desktop#window">window</a> also manages the window itself: <code>activate</code>, <code>close</code>, <code>maximize</code>, <code>minimize</code>, <code>restore</code>, <code>resize</code> (<code>--width --height</code>), <code>move</code> (<code>--x --y</code>), <code>exists</code>, <code>wait</code>, <code>getproperty</code> and <code>list</code>.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">window</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--timeout:</span>30
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>maximize <span class="tok-param">--window:</span><span class="tok-var">$erp$</span>
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--property:</span>Title <span class="tok-param">--output:</span>erpTitle</code></pre>
+<p><code>getproperty</code> reads <code>Title</code>, <code>Path</code>, <code>ProcessId</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>IsMinimized</code>, <code>IsMaximized</code> or <code>Handle</code>.</p>
+<h2 id="the-desktop-command"><a class="anchor" href="#the-desktop-command" aria-hidden="true">#</a>The desktop command</h2>
+<p><a href="commands-desktop#desktop">desktop</a> finds an element in the window with <code>--by</code> and <code>--target</code> and acts on it:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>automationid <span class="tok-param">--target:</span><span class="tok-str">&quot;btnSave&quot;</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Customer&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$customer$</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>automationid <span class="tok-param">--target:</span><span class="tok-str">&quot;statusBar&quot;</span> <span class="tok-param">--property:</span>value <span class="tok-param">--output:</span>statusText
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Save&quot;</span> <span class="tok-param">--output:</span>saveExists</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mouse</td>
+<td><code>click</code>, <code>doubleclick</code>, <code>rightclick</code>, <code>hover</code></td>
+</tr>
+<tr>
+<td>Input</td>
+<td><code>settext</code> (replaces the text), <code>appendtext</code> (adds to it), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>focus</code>, <code>expandcollapse</code></td>
+</tr>
+<tr>
+<td>Read</td>
+<td><code>getproperty</code>, <code>exists</code>, <code>getchildren</code></td>
+</tr>
+<tr>
+<td>Write</td>
+<td><code>setproperty</code> (only <code>value</code>, the text of an edit box)</td>
+</tr>
+<tr>
+<td>Wait and scroll</td>
+<td><code>waitfor</code>, <code>scrollto</code></td>
+</tr>
+</tbody></table>
+</div><p><code>getproperty</code> reads <code>value</code>, <code>name</code>, <code>automationid</code>, <code>classname</code>, <code>controltype</code>, <code>isenabled</code>, <code>isoffscreen</code>, <code>isvisible</code>, <code>ischecked</code>, <code>selectedtext</code>, <code>helptext</code>, <code>frameworkid</code>, <code>processid</code>, or the position <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>. Element actions wait up to <code>--timeout</code> (30 seconds by default) and can be repeated with <code>--retry</code> and <code>--retryinterval</code>.</p>
+<h3 id="locator-strategies"><a class="anchor" href="#locator-strategies" aria-hidden="true">#</a>Locator strategies</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>--by</code></th>
+<th>Uses</th>
+<th>Reliability</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>automationid</code></td>
+<td>The element&#39;s AutomationId</td>
+<td>Most reliable, when the program sets one</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>The element&#39;s Name (usually its label)</td>
+<td>Good, unless the text changes or is translated</td>
+</tr>
+<tr>
+<td><code>classname</code></td>
+<td>The element&#39;s class name</td>
+<td>Often shared by many elements</td>
+</tr>
+<tr>
+<td><code>xpath</code></td>
+<td>A path through the window&#39;s element tree</td>
+<td>Flexible; built for you by captures</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>Position</td>
+<td>Fragile, last resort</td>
+</tr>
+</tbody></table>
+</div><h2 id="capturing-desktop-elements"><a class="anchor" href="#capturing-desktop-elements" aria-hidden="true">#</a>Capturing desktop elements</h2>
+<p>Select a <code>desktop</code> command and click <strong>Capture</strong> next to <strong>Target</strong>. The <strong>Capture desktop element</strong> dialog asks you to switch to the application and click the element.</p>
+<ul>
+<li>If the command already has a <strong>Window</strong>, that window is brought to the front.</li>
+<li>A click-through overlay highlights the element under the mouse.</li>
+<li>The click that picks the element is <strong>not</strong> passed to the application, so nothing happens in the program.</li>
+<li>A right-click cancels. <strong>Esc</strong> asks <strong>Cancel the capture?</strong> first: <strong>Enter</strong> cancels, <strong>Esc</strong> again keeps capturing.</li>
+</ul>
+<p>The capture fills <strong>By</strong> and <strong>Target</strong> with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the <strong>Object properties</strong> table, and a screenshot of the window with the element framed in red.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Desktop capture needs the Botream Agent tray app running on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last used in this browser (else your own workstation) already selected.</p>
+</blockquote>
+<h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI technology</h3>
+<p>Windows shows the elements of a program through UI Automation, in two versions. Choose the version next to the <strong>Capture</strong> button <strong>before</strong> you capture: once the picker runs, every click picks an element.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Auto</strong> (default)</td>
+<td>Most programs. Elements are read with UI Automation 3; when an element has neither an AutomationId nor a name there, UI Automation 2 is asked too and its element is used when it shows more.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 3</strong></td>
+<td>Modern applications: WPF, UWP, Windows 10/11 apps and most Win32 programs.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 2</strong></td>
+<td>Older Win32 and WinForms programs whose buttons, grids or menus UI Automation 3 does not show well.</td>
+</tr>
+</tbody></table>
+</div><p>The choice is saved with the command (<code>--technology:uia2</code>), and the task finds the element with the same technology when it runs; with <strong>Auto</strong>, UI Automation 3 first, then 2. When <strong>Auto</strong> took an element from UI Automation 2 at capture, the command keeps <strong>UI Automation 2</strong>, since its path only exists there. Anchors and fallbacks use the command&#39;s technology. <strong>Object properties</strong> shows the technology next to the object type.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> UI Automation 2 needs the current Botream Agent. An older agent refuses a task that chooses it, with a message to update the agent.</p>
+</blockquote>
+<h3 id="object-properties-for-desktop-elements"><a class="anchor" href="#object-properties-for-desktop-elements" aria-hidden="true">#</a>Object properties for desktop elements</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>What it compares</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Control type</strong></td>
+<td>Button, Edit, CheckBox…</td>
+</tr>
+<tr>
+<td><strong>Automation ID</strong></td>
+<td>The AutomationId the program gives the element.</td>
+</tr>
+<tr>
+<td><strong>Name</strong></td>
+<td>The element&#39;s name, usually its label or text.</td>
+</tr>
+<tr>
+<td><strong>Class name</strong></td>
+<td>The element&#39;s window class.</td>
+</tr>
+<tr>
+<td><strong>Help text</strong></td>
+<td>The element&#39;s help text.</td>
+</tr>
+<tr>
+<td><strong>Index</strong></td>
+<td>When several elements match the other checked properties, which one (1 = first in the window).</td>
+</tr>
+</tbody></table>
+</div><p>As for web elements, every <strong>checked</strong> property must be equal to the element&#39;s, <code>*</code> is a wildcard (<code>Save*</code>), <code>$variables$</code> work, and <strong>Target</strong> is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as <code>//Button[starts-with(@Name, &quot;Save&quot;)]</code>. Editing <strong>Target</strong> by hand detaches it from the table; <strong>Use properties</strong> rebuilds it. See <a href="finding-elements">Finding elements reliably</a> for anchors, fallbacks and self-healing.</p>
+<h2 id="sending-keys"><a class="anchor" href="#sending-keys" aria-hidden="true">#</a>Sending keys</h2>
+<p><a href="commands-desktop#sendkeys">sendkeys</a> types text and special keys into a window:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
+<span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+S]&quot;</span> <span class="tok-param">--interval:</span>50</code></pre>
+<ul>
+<li>Special keys go in brackets: <code>[ENTER]</code>, <code>[TAB]</code>, <code>[ESC]</code>, <code>[F5]</code>, <code>[CTRL+C]</code>, <code>[ALT+F4]</code>. Use <code>[[</code> for a literal <code>[</code>. In the editor, <strong>Keys to send</strong> shows each special key as a gray key cap (an unknown one in red), also in the block row. <strong>Insert key</strong> next to it opens a key palette: <strong>Common</strong>, <strong>Navigation</strong>, <strong>Function keys</strong>, <strong>Other keys</strong> and <strong>Shortcuts</strong>, and under <strong>Key combination</strong> any key with Ctrl, Alt, Shift or Win. Click a key to insert it at the cursor.</li>
+<li><code>--activate</code> (default <code>true</code>) brings the window to the front first.</li>
+<li><code>--interval</code> waits between keystrokes, in milliseconds, for programs that miss fast typing.</li>
+</ul>
+<h2 id="mouse"><a class="anchor" href="#mouse" aria-hidden="true">#</a>Mouse</h2>
+<p><a href="commands-desktop#mouse">mouse</a> clicks, drags and scrolls at pixel positions, for programs whose elements cannot be captured (remote desktops, drawings, canvas views):</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span>120 <span class="tok-param">--y:</span>80
+<span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>drag <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span>100 <span class="tok-param">--y:</span>200 <span class="tok-param">--tox:</span>400 <span class="tok-param">--toy:</span>200
+<span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>scroll <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--amount:</span>-3 <span class="tok-param">--x:</span>300 <span class="tok-param">--y:</span>250
+<span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>getposition <span class="tok-param">--output:</span>pos</code></pre>
+<ul>
+<li>Actions: <code>click</code>, <code>doubleclick</code>, <code>rightclick</code>, <code>middleclick</code>, <code>move</code>, <code>drag</code>, <code>scroll</code>, <code>getposition</code>.</li>
+<li>With <code>--window</code>, positions count from the window&#39;s top-left corner and the window is brought to the front. Without it, they count from the screen&#39;s corner.</li>
+<li>Clicks and <code>scroll</code> without a position act where the pointer is.</li>
+<li><code>scroll --amount</code> is in wheel steps: positive up, negative down.</li>
+<li><strong>Pick</strong> next to <strong>X</strong> lets you click the point on the agent&#39;s screen to fill both coordinates.</li>
+</ul>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Pixel positions break when the layout changes. Prefer <code>desktop</code> with a captured element wherever it works.</p>
+</blockquote>
+<h2 id="screenshots"><a class="anchor" href="#screenshots" aria-hidden="true">#</a>Screenshots</h2>
+<p><a href="commands-desktop#screenshot">screenshot</a> saves a picture of the whole screen (all monitors), of a window, or of an area of either:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">screenshot</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Shots\error-<span class="tok-var">$orderNo$</span>.png&quot;</span>
+<span class="tok-cmd">screenshot</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Shots\erp.jpg&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span>0 <span class="tok-param">--y:</span>40 <span class="tok-param">--width:</span>800 <span class="tok-param">--height:</span>500 <span class="tok-param">--output:</span>saved</code></pre>
+<p>The file extension picks the format: <code>.png</code>, <code>.jpg</code> or <code>.bmp</code>. The window is brought to the front first. For a web page, use <code>browser --action:screenshot</code> instead (the whole page, also when headless).</p>
+<h2 id="reading-text-with-ocr"><a class="anchor" href="#reading-text-with-ocr" aria-hidden="true">#</a>Reading text with OCR</h2>
+<p><a href="commands-desktop#ocr">ocr</a> reads text with Windows&#39; built-in OCR, for applications whose elements cannot be captured (terminal emulators, Citrix or remote desktop sessions, scanned documents):</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">ocr</span> <span class="tok-param">--action:</span>read <span class="tok-param">--window:</span><span class="tok-var">$terminal$</span> <span class="tok-param">--x:</span>0 <span class="tok-param">--y:</span>60 <span class="tok-param">--width:</span>900 <span class="tok-param">--height:</span>400 <span class="tok-param">--language:</span>en <span class="tok-param">--output:</span>screenText
+<span class="tok-cmd">ocr</span> <span class="tok-param">--action:</span>find <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Total&quot;</span> <span class="tok-param">--output:</span>pos
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$pos.Found$</span> = true&quot;</span>
+    <span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span><span class="tok-var">$pos.CenterX$</span> <span class="tok-param">--y:</span><span class="tok-var">$pos.CenterY$</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">ocr</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Scans\invoice.png&quot;</span> <span class="tok-param">--output:</span>scanText</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>read</code></td>
+<td>All the text, lines separated by line breaks.</td>
+</tr>
+<tr>
+<td><code>readlines</code></td>
+<td>A list of records: <code>Text</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>CenterX</code>, <code>CenterY</code>.</td>
+</tr>
+<tr>
+<td><code>find --text</code></td>
+<td>The first line containing the text (case does not matter), as such a record with <code>Found</code>.</td>
+</tr>
+<tr>
+<td><code>languages</code></td>
+<td>The OCR languages installed on the agent machine.</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>The source is <code>--window</code>, an area of it or of the screen (<code>--x --y --width --height</code>), or a picture <code>--file</code> (<code>.png</code>, <code>.jpg</code>, <code>.bmp</code>, <code>.tif</code>). The window is not brought to the front.</li>
+<li>Positions count like <code>--x</code>/<code>--y</code>, so you can click them with <code>mouse</code>.</li>
+<li><code>--language</code> takes a tag such as <code>en</code>, <code>de</code> or <code>tr</code>; empty uses the Windows display languages. Install more languages in Windows under <strong>Settings → Time &amp; language → Language</strong> (the &quot;Optical character recognition&quot; feature).</li>
+</ul>
+<h2 id="finding-pictures"><a class="anchor" href="#finding-pictures" aria-hidden="true">#</a>Finding pictures on the screen</h2>
+<p><a href="commands-desktop#image">image</a> finds a picture on the screen — a button, an icon, a logo — and clicks it or tells where it is. It works where nothing else can: Citrix and remote desktop sessions, canvas and game-like applications, anything drawn as pixels.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">image</span> <span class="tok-param">--action:</span>click <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>find <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\approve.png&quot;</span> <span class="tok-param">--similarity:</span>85 <span class="tok-param">--output:</span>pos
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$pos.Found$</span> = true&quot;</span>
+    <span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--x:</span><span class="tok-var">$pos.CenterX$</span> <span class="tok-param">--y:</span><span class="tok-var">$pos.Y$</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>waitvanish <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--timeout:</span>60</code></pre>
+<ul>
+<li><strong>The picture</strong>: in the properties panel, <strong>Capture</strong> next to <strong>Image</strong> dims the agent&#39;s screen; drag a rectangle tightly around the thing to find. The picture is kept with the task (the field holds its id) and shown under the field; runs take it along. A <code>.png</code>, <code>.jpg</code> or <code>.bmp</code> file on the agent machine works too.</li>
+<li><strong>Where</strong>: <code>--window</code> limits the search to that window (and brings it to the front); without it the whole screen is searched. Positions count from the window&#39;s top-left corner (or the screen&#39;s), like <a href="commands-desktop#mouse">mouse</a> and <a href="commands-desktop#ocr">ocr</a>.</li>
+<li><strong>Similarity</strong> (<code>--similarity</code>, 50–100, default 90): how alike a spot must be. Brightness and contrast changes are forgiven; lower it for pictures that change a little (anti-aliasing, a slightly different colour), raise it when look-alikes are found instead.</li>
+<li><strong>Waiting</strong>: commands wait up to <code>--timeout</code> seconds (10 by default) for the picture to appear; <code>exists</code> does not wait unless you give a timeout.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>click</code>, <code>doubleclick</code>, <code>rightclick</code>, <code>hover</code></td>
+<td>Acts on the picture&#39;s centre, moved by <code>--offsetx</code>/<code>--offsety</code>. Fails when the picture does not appear.</td>
+</tr>
+<tr>
+<td><code>find</code></td>
+<td>A record: <code>Found</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>CenterX</code>, <code>CenterY</code>, <code>Similarity</code> (<code>Found</code> false when it did not appear).</td>
+</tr>
+<tr>
+<td><code>exists</code></td>
+<td><code>true</code> or <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>waitvanish</code></td>
+<td>Waits until the picture is gone (a spinner, a &quot;please wait&quot; banner); fails after the timeout.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Note:</strong> The picture is found at the size it was captured. Capture it on a machine with the same display scaling (and resolution, for remote sessions) as the agent that runs the task.</p>
+</blockquote>
+<h2 id="waiting-for-the-screen"><a class="anchor" href="#waiting-for-the-screen" aria-hidden="true">#</a>Waiting for the screen</h2>
+<p><a href="commands-wait-delay#wait">wait</a> has desktop types too:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windowexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windownotexists <span class="tok-param">--window:</span><span class="tok-var">$progress$</span> <span class="tok-param">--timeout:</span>300
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>desktopelement <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Save&quot;</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>desktopelementgone <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Loading&quot;</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span>0 <span class="tok-param">--y:</span>40 <span class="tok-param">--width:</span>800 <span class="tok-param">--height:</span>500
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--until:</span>stable <span class="tok-param">--stablefor:</span>3 <span class="tok-param">--tolerance:</span>1
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>image <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\ok-button.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>60
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>imagegone <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--timeout:</span>120</code></pre>
+<p><code>image</code> and <code>imagegone</code> wait for a picture to appear on the screen or to go away, with the <code>--image</code>, <code>--window</code> and <code>--similarity</code> of <a href="commands-desktop#image">image</a>; <strong>Capture</strong> next to <strong>Image</strong> marks it.</p>
+<p><code>screenchange</code> watches the screen, a window or an area of it:</p>
+<ul>
+<li><code>--until:change</code> (default) waits until it looks different; <code>--until:stable</code> waits until it stays the same for <code>--stablefor</code> seconds (default 2).</li>
+<li><code>--tolerance</code> is the percentage of pixels that may change without counting (default 0).</li>
+</ul>
+<h3 id="mark-area"><a class="anchor" href="#mark-area" aria-hidden="true">#</a>Mark area</h3>
+<p>Instead of typing coordinates, click <strong>Mark area</strong> under <strong>Window</strong>. The screen is dimmed on the agent machine; drag a rectangle around the part that changes (a status text, a progress area). <strong>Esc</strong> or a right-click cancels. The area is made relative to the command&#39;s window; without one, the editor points <strong>Window</strong> at the window under the area, or keeps it relative to the screen over the bare desktop. <strong>Clear</strong> watches the whole window or screen again. <code>screenshot</code> and <code>ocr</code> offer <strong>Mark area</strong> in the same way.</p>
+<p>When a wait&#39;s time is up, the task goes on with a warning (<code>--output</code> receives <code>false</code>), unless <code>--failontimeout:true</code> makes the command fail.</p>
+<h2 id="checking-the-screen-in-a-condition"><a class="anchor" href="#checking-the-screen-in-a-condition" aria-hidden="true">#</a>Checking the screen in a condition</h2>
+<p>To branch on what the screen shows, give <a href="commands-condition#if">if</a> or <code>elseif</code> a screen condition: one block instead of <code>desktop --action:exists</code> (or <code>image --action:exists</code>) followed by <code>if --type:boolean</code>.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>desktopelementexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Save&quot;</span> <span class="tok-param">--timeout:</span>5
+    <span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Save&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--type:</span>imageexists <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\save.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span>
+    <span class="tok-cmd">image</span> <span class="tok-param">--action:</span>click <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\save.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span>
+<span class="tok-cmd">else</span>
+    <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No Save button on the screen&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">if</span> <span class="tok-param">--type:</span>desktopelementnotexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Loading&quot;</span> <span class="tok-param">--timeout:</span>60
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The ERP is ready&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>The properties panel shows the same <strong>Capture</strong> button and object properties table as <code>desktop</code>, and <strong>Capture</strong> next to <strong>Image</strong> with its preview as <code>image</code>. <code>--timeout</code> (default 0) waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or go away (<code>…notexists</code>) before deciding. A missing element, window or picture is an answer, never an error. See <a href="dsl#if-elseif-else">if / elseif / else</a> for all condition types.</p>
+<h2 id="clipboard"><a class="anchor" href="#clipboard" aria-hidden="true">#</a>Clipboard</h2>
+<p><a href="commands-desktop#clipboard">clipboard</a> reads and writes the text on the Windows clipboard of the signed-in user:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+A][CTRL+C]&quot;</span>
+<span class="tok-cmd">clipboard</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--output:</span>copied
+<span class="tok-cmd">clipboard</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--text:</span><span class="tok-var">$orderNo$</span>
+<span class="tok-cmd">clipboard</span> <span class="tok-param">--action:</span>clear</code></pre>
+<p><code>gettext</code> returns an empty value when the clipboard holds no text.</p>
+<h2 id="desktop-automation-needs-a-signed-in-session"><a class="anchor" href="#desktop-automation-needs-a-signed-in-session" aria-hidden="true">#</a>Desktop automation needs a signed-in session</h2>
+<p>Windows services run in Session 0, which has no desktop: they cannot see or click windows. That is why the Botream Agent runs tasks in its <strong>tray app</strong>, on the desktop of the signed-in user:</p>
+<ul>
+<li>On installed machines, the <code>BotreamAgent</code> Windows service supervises the tray app: it starts it in the active user session and restarts it after a crash.</li>
+<li>The machine must therefore have a user signed in, with the session unlocked, for desktop and visible-browser steps to work.</li>
+<li><strong>Unattended robot machines</strong> sign in to Windows automatically (auto-logon), keep the display on without a screen saver, and move a Remote Desktop session that was disconnected back to the console so it stays unlocked. See <a href="install-agent">Install agents</a>.</li>
+<li>Element capture, the <strong>Mark area</strong> and <strong>Pick</strong> tools and the desktop recorder also run in the tray app, so they need it on the computer you are working on.</li>
+</ul>
+<h2 id="related-pages"><a class="anchor" href="#related-pages" aria-hidden="true">#</a>Related pages</h2>
+<ul>
+<li><a href="finding-elements">Finding elements reliably</a></li>
+<li><a href="recorder">Recording</a>: record clicks and typing in Windows programs.</li>
+<li><a href="agents">Agents</a></li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="web-automation"><span>Previous</span>Web automation</a>
+      <a class="next" href="sap"><span>Next</span>SAP automation</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window-variables">Window variables</a></li><li class="d3"><a href="#wildcards">Wildcards</a></li><li class="d3"><a href="#patterns-and-handles">Patterns and handles</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Creating window variables in the editor</a></li><li class="d3"><a href="#window-actions">Window actions</a></li><li class="d2"><a href="#the-desktop-command">The desktop command</a></li><li class="d3"><a href="#locator-strategies">Locator strategies</a></li><li class="d2"><a href="#capturing-desktop-elements">Capturing desktop elements</a></li><li class="d3"><a href="#ui-technology">UI technology</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Object properties for desktop elements</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#mouse">Mouse</a></li><li class="d2"><a href="#screenshots">Screenshots</a></li><li class="d2"><a href="#reading-text-with-ocr">Reading text with OCR</a></li><li class="d2"><a href="#finding-pictures">Finding pictures on the screen</a></li><li class="d2"><a href="#waiting-for-the-screen">Waiting for the screen</a></li><li class="d3"><a href="#mark-area">Mark area</a></li><li class="d2"><a href="#checking-the-screen-in-a-condition">Checking the screen in a condition</a></li><li class="d2"><a href="#clipboard">Clipboard</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Desktop automation needs a signed-in session</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

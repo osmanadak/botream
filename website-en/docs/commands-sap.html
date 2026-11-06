@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP commands · Botream Docs</title>
+<meta name="description" content="Reference of the SAP commands: sap.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands" open><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap" aria-current="page">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>SAP commands</h1>
+      <p class="lead"><a href="#sap"><code>sap</code></a></p><section class="command" id="sap">
+<h2 id="sap-heading"><code>sap</code> <span class="command-label">SAP</span></h2>
+<p>SAP GUI for Windows through SAP GUI Scripting: sign in, run transactions, fill fields, press buttons, read tables and the status bar. Components are addressed by their id (wnd[0]/usr/ctxtVBAK-AUART), as Capture or SAP’s script recorder gives them.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code></td><td>text</td><td><code>SAP</code></td><td>Session name: given at logon/attach, used by the commands after it Names a sap session opened earlier.</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="sap-logon"><code>--action:logon</code></h5>
+<p>Opens a connection of SAP Logon (started when it is not running) and signs in; the session gets the --session name.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--connection</code> <span class="req">required</span></td><td>text</td><td></td><td>The connection as SAP Logon lists it, e.g. &quot;PRD - Production&quot;</td></tr>
+<tr><td><code>--client</code> <span class="req">required</span></td><td>text</td><td></td><td>The SAP client (Mandant), e.g. 100</td></tr>
+<tr><td><code>--credential</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>A credential variable (set --type:credential) with the SAP user and password</td></tr>
+<tr><td><code>--language</code></td><td>text</td><td></td><td>Logon language, e.g. EN or TR; the user’s default when empty</td></tr>
+<tr><td><code>--multiplelogon</code></td><td>one of <code>continue</code>, <code>endothers</code>, <code>fail</code></td><td><code>continue</code></td><td>When the user is already signed in elsewhere: continue (keep the other sessions), endothers or fail</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Seconds to wait for SAP Logon to start</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-attach"><code>--action:attach</code></h5>
+<p>Uses a session that is already open (signed in by hand or by single sign-on).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--connection</code></td><td>text</td><td></td><td>The connection’s description (wildcards: PRD*); the first open connection when empty</td></tr>
+<tr><td><code>--sessionindex</code></td><td>number</td><td><code>1</code></td><td>Which window of the connection, 1 for the first</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-starttransaction"><code>--action:starttransaction</code></h5>
+<p>Starts a transaction, e.g. VA01 (/n is added by SAP).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--transaction</code> <span class="req">required</span></td><td>text</td><td></td><td>Transaction code, e.g. VA01</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-settext"><code>--action:settext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td>The text to enter</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-gettext"><code>--action:gettext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-press"><code>--action:press</code></h5>
+<p>Presses a button, a toolbar button or a menu entry.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-select"><code>--action:select</code></h5>
+<p>Selects a radio button, a tab or a menu entry.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setcheckbox"><code>--action:setcheckbox</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>true / false</td><td></td><td>true to tick, false to clear</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setcombo"><code>--action:setcombo</code></h5>
+<p>Chooses an entry of a dropdown by its key or its text.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td>Key or text of the entry</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-sendkey"><code>--action:sendkey</code></h5>
+<p>Presses a function key in a window: Enter, F1–F12, Shift+F1–F12, Ctrl+F1–F12, or Back, Exit, Cancel, Save, Execute.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--key</code> <span class="req">required</span></td><td>text</td><td></td><td>Enter, F8, Shift+F3, Back, Save, Execute… or a virtual key number</td></tr>
+<tr><td><code>--window</code></td><td>text</td><td><code>wnd[0]</code></td><td>The window: wnd[0] is the main window, wnd[1] a pop-up</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setfocus"><code>--action:setfocus</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-doubleclick"><code>--action:doubleclick</code></h5>
+<p>Double-clicks a component, or a cell of an ALV grid with --row and --column.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--row</code></td><td>number</td><td></td><td>Grid row, 0 for the first</td></tr>
+<tr><td><code>--column</code></td><td>text</td><td></td><td>Grid column name, e.g. VBELN</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-selectrows"><code>--action:selectrows</code></h5>
+<p>Selects rows of an ALV grid or a table control.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--rows</code> <span class="req">required</span></td><td>text</td><td></td><td>Row numbers, 0 for the first: &quot;0,2,5&quot; or a list variable</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-exists"><code>--action:exists</code></h5>
+<p>true when the component is on the screen.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-getproperty"><code>--action:getproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--property</code> <span class="req">required</span></td><td>text</td><td></td><td>A scripting property, e.g. Text, Tooltip, Changeable, Type, Name</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-gettable"><code>--action:gettable</code></h5>
+<p>Reads an ALV grid or a table control into a datatable (all rows, scrolling as needed).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">required</span></td><td>text</td><td></td><td>The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)</td></tr>
+<tr><td><code>--maxrows</code></td><td>number</td><td><code>10000</code></td><td>Read at most this many rows</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-getstatusbar"><code>--action:getstatusbar</code></h5>
+<p>The message at the bottom of the window as a record: Type (S success, W warning, E error, A abort, I info) and Text.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--failonerror</code></td><td>true / false</td><td><code>false</code></td><td>Fail when the message is an error (E) or abort (A)</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-windowtitle"><code>--action:windowtitle</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code></td><td>text</td><td><code>wnd[0]</code></td><td>The window: wnd[0] is the main window, wnd[1] a pop-up</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-logoff"><code>--action:logoff</code></h5>
+<p>Signs off and closes the connection (a session from attach is only forgotten).</p>
+<p class="muted">No further parameters.</p>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logon <span class="tok-param">--connection:</span><span class="tok-str">&quot;PRD - Production&quot;</span> <span class="tok-param">--client:</span>100 <span class="tok-param">--credential:</span><span class="tok-var">$sapUser$</span> <span class="tok-param">--language:</span>EN
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>starttransaction <span class="tok-param">--transaction:</span>VA01
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--id:</span>wnd[0]/usr/ctxtVBAK-AUART <span class="tok-param">--value:</span>OR
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>sendkey <span class="tok-param">--key:</span>Enter
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--id:</span>wnd[0]/usr/cntlGRID1/shellcont/shell <span class="tok-param">--output:</span>rows
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>getstatusbar <span class="tok-param">--failonerror:</span>true <span class="tok-param">--output:</span>status
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logoff</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-desktop"><span>Previous</span>Desktop commands</a>
+      <a class="next" href="commands-data"><span>Next</span>Data commands</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-11-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>
