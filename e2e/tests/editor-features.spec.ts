@@ -363,12 +363,12 @@ test('the language switches to Turkish (also the command help) and back', async 
   await page.goto(`/tasks/${id}`);
   await page.getByRole('button', { name: /admin/ }).first().click();
   await page.getByRole('menuitem', { name: /Language/ }).hover();
-  await page.getByRole('menuitem', { name: 'TÃ¼rkÃ§e' }).click();
-  await expect(page.getByText('Ã–ZELLÄ°KLER').or(page.getByText('KOMUTLAR')).first()).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Türkçe' }).click();
+  await expect(page.getByText('ÖZELLİKLER').or(page.getByText('KOMUTLAR')).first()).toBeVisible();
 
   await selectBlock(page, 'c1');
-  await propertiesPanel(page).getByRole('button', { name: /iÃ§in yardÄ±m$/ }).click();
-  const help = page.getByRole('dialog').filter({ hasText: 'Bir gÃ¼nlÃ¼k kaydÄ± yazar.' });
+  await propertiesPanel(page).getByRole('button', { name: /için yardım$/ }).click();
+  const help = page.getByRole('dialog').filter({ hasText: 'Bir günlük kaydı yazar.' });
   await expect(help).toBeVisible();
   await help.getByRole('button', { name: /Close|Kapat/ }).first().click();
 
