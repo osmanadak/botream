@@ -185,3 +185,7 @@ Server settings come from environment variables (`server/.env`, validated at sta
 - **"No agent is online"**: the tray app is not running, points to another server URL, or uses a wrong registration token. The tray tooltip and dashboard show the reason.
 - **Schedules do not fire**: the scheduler runs inside the API server and needs SQL Server. **Administration → System health** shows its state and the last error.
 - **The web editor opens empty after many hot reloads**: restart `pnpm dev` and reload with Ctrl+F5.
+
+## License
+
+Copyright 2026 The Botream authors. Licensed under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE). The license does not grant the right to use the Botream name or logo as a trademark.
