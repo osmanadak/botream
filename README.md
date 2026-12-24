@@ -15,8 +15,6 @@ Botream is a web-based Robotic Process Automation platform. You build automation
 - The **agent** receives tasks as JSON commands; it never parses DSL text. The DSL parser lives in `@task1/shared` and is used by the server and the web editor.
 - The **Chrome extension** lets the agent capture web elements in the user's own browser.
 
-More detail: [architecture.md](architecture.md) (design, DSL reference, protocols), [database.md](database.md) (schema) and [prompts.md](prompts.md) (build phases).
-
 ## Repository layout
 
 | Path | What it is |

@@ -65,3 +65,10 @@ website-en/downloads/*.msi
 # The live download counter of the website
 website/download-counts.txt
 website-en/download-counts.txt
+
+# Internal documents (kept locally, not published)
+/CLAUDE.md
+/claude.md
+/architecture.md
+/database.md
+/prompts.md
