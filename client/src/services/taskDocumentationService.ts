@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import {
   improveDocumentationResponseSchema,
   taskDocumentationDtoSchema,
@@ -9,6 +8,7 @@ import {
   type TaskDocumentationDto,
   type UpdateTaskDocumentationRequest,
 } from '@task1/shared';
+import { getFile } from './download';
 import { httpClient } from './httpClient';
 
 /** A task's documentation: the written parts and the technical summary generated from the task as it is now. */
@@ -27,42 +27,7 @@ export const taskDocumentationService = {
     return improveDocumentationResponseSchema.parse(data);
   },
   /** The PDF report (bytes) and the file name the server gave it. */
-  async pdf(id: number, source: DocumentationSource, lang: DocumentationLanguage): Promise<{ blob: Blob; fileName: string }> {
-    let response;
-    try {
-      response = await httpClient.get<Blob>(`/tasks/${id}/documentation.pdf`, { params: { source, lang }, responseType: 'blob', timeout: 2 * 60 * 1000 });
-    } catch (error) {
-      // An error answer arrives as a blob too: read its JSON so the message can be shown.
-      if (isAxiosError(error) && error.response?.data instanceof Blob) {
-        try {
-          error.response.data = JSON.parse(await error.response.data.text()) as unknown;
-        } catch {
-          // Not JSON: the generic message is shown.
-        }
-      }
-      throw error;
-    }
-    const disposition = String(response.headers['content-disposition'] ?? '');
-    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
-    const plain = /filename="([^"]+)"/i.exec(disposition)?.[1];
-    let fileName = plain ?? 'documentation.pdf';
-    if (encoded) {
-      try {
-        fileName = decodeURIComponent(encoded);
-      } catch {
-        // Keep the plain name.
-      }
-    }
-    return { blob: response.data, fileName };
+  pdf(id: number, source: DocumentationSource, lang: DocumentationLanguage): Promise<{ blob: Blob; fileName: string }> {
+    return getFile(`/tasks/${id}/documentation.pdf`, 'documentation.pdf', { params: { source, lang }, timeout: 2 * 60 * 1000 });
   },
 };
-
-/** Saves a blob through the browser's download. */
-export function saveBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}

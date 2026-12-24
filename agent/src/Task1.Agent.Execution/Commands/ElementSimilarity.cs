@@ -30,8 +30,12 @@ public static class ElementSimilarity
     /// <summary>Properties whose words count (labels and text); the rest are compared as a whole.</summary>
     private static readonly HashSet<string> Wordy = new(StringComparer.OrdinalIgnoreCase) { "text", "aria-label", "placeholder", "title", "alt", "name", "helptext" };
 
-    /// <summary>Never compared: they change whenever the layout does.</summary>
-    private static readonly HashSet<string> Positional = new(StringComparer.OrdinalIgnoreCase) { "path", "index" };
+    /// <summary>
+    /// Never compared: locators rather than properties of the element (the DOM path, the relative
+    /// XPath the recorder saves, the index), which change whenever the layout does and are not read
+    /// from live elements.
+    /// </summary>
+    private static readonly HashSet<string> Positional = new(StringComparer.OrdinalIgnoreCase) { "path", "xpath", "index" };
 
     /// <summary>
     /// The properties of a <c>--properties</c> value (checked and unchecked alike: all describe the
@@ -39,7 +43,21 @@ public static class ElementSimilarity
     /// (<c>"ops"</c>) becomes a wildcard pattern: Contains <c>*v*</c>, Starts with <c>v*</c>, Ends
     /// with <c>*v</c>; a Not equal to value is left out, since it does not describe the element.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> ParseCaptured(string? json)
+    public static IReadOnlyDictionary<string, string> ParseCaptured(string? json) => Parse(json, checkedOnly: false);
+
+    /// <summary>
+    /// Only the properties the developer checked (<c>"match"</c>): what the locator is built from,
+    /// and what selector health compares.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ParseChecked(string? json) => Parse(json, checkedOnly: true);
+
+    /// <summary>The checked properties that are locators (web <c>xpath</c>, <c>path</c>): verified on the live element.</summary>
+    public static IReadOnlyDictionary<string, string> Locators(IReadOnlyDictionary<string, string> properties) =>
+        properties.Where(property => LocatorProperties.Contains(property.Key)).ToDictionary(property => property.Key, property => property.Value, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> LocatorProperties = new(StringComparer.OrdinalIgnoreCase) { "xpath", "path" };
+
+    private static IReadOnlyDictionary<string, string> Parse(string? json, bool checkedOnly)
     {
         var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrWhiteSpace(json)) return properties;
@@ -54,7 +72,7 @@ public static class ElementSimilarity
                     if (op.Value.ValueKind == JsonValueKind.String) ops[op.Name] = op.Value.GetString()!;
                 }
             }
-            foreach (var group in new[] { "match", "other" })
+            foreach (var group in checkedOnly ? new[] { "match" } : new[] { "match", "other" })
             {
                 if (!document.RootElement.TryGetProperty(group, out var values) || values.ValueKind != JsonValueKind.Object) continue;
                 foreach (var property in values.EnumerateObject())
@@ -85,19 +103,27 @@ public static class ElementSimilarity
 
     /// <summary>0 … 1; 0 when the gate (tag / control type) differs or nothing comparable was captured.</summary>
     public static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate) =>
-        Score(kind, captured, candidate, null);
+        Score(kind, captured, candidate, Positional, null);
 
     /// <summary>
-    /// How much the element a locator found still looks like the one captured (0 … 1), for the
-    /// selector health report. What it says (web text and value) is left out: that is the data
-    /// a task reads and changes from run to run, not a sign that the page changed.
+    /// How much the element a locator found still matches the properties the developer checked
+    /// (<see cref="ParseChecked"/>), 0 … 1, for the selector health report. A checked XPath weighs
+    /// most: <paramref name="live"/> holds it (with its captured value) only when it still finds
+    /// this element. The index is left out (it only picks among the matches); with nothing else
+    /// checked besides the tag / control type, a match of that is all that can be said (1).
     /// </summary>
-    public static double Drift(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> live) =>
-        Score(kind, captured, live, kind == "desktop" ? null : DataProperties);
+    public static double Drift(string kind, IReadOnlyDictionary<string, string> @checked, IReadOnlyDictionary<string, string> live) =>
+        Score(kind, @checked, live, IndexOnly, DriftWeights);
 
-    private static readonly HashSet<string> DataProperties = new(StringComparer.OrdinalIgnoreCase) { "text", "value" };
+    private static readonly HashSet<string> IndexOnly = new(StringComparer.OrdinalIgnoreCase) { "index" };
 
-    private static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate, HashSet<string>? ignore)
+    /// <summary>Checked locators count most: the XPath built from identifying properties, then the DOM path.</summary>
+    private static readonly IReadOnlyDictionary<string, double> DriftWeights = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["xpath"] = 4, ["path"] = 3,
+    };
+
+    private static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate, HashSet<string> skip, IReadOnlyDictionary<string, double>? extraWeights)
     {
         var gate = GateProperty(kind);
         if (captured.TryGetValue(gate, out var wanted) && (!Lookup(candidate, gate, out var actual) || Similarity(gate, wanted, actual) < 1)) return 0;
@@ -106,15 +132,17 @@ public static class ElementSimilarity
         double total = 0, earned = 0;
         foreach (var (name, value) in captured)
         {
-            if (name.Equals(gate, StringComparison.OrdinalIgnoreCase) || Positional.Contains(name) || ignore?.Contains(name) == true) continue;
+            if (name.Equals(gate, StringComparison.OrdinalIgnoreCase) || skip.Contains(name)) continue;
             // Attributes the table does not know (aria-*, data-*) count like a plain attribute.
-            var weight = weights.TryGetValue(name, out var known) ? known : kind == "desktop" ? 0 : 1;
+            var weight = extraWeights?.TryGetValue(name, out var extra) == true ? extra
+                : weights.TryGetValue(name, out var known) ? known
+                : kind == "desktop" ? 0 : 1;
             if (weight <= 0) continue;
             total += weight;
             if (Lookup(candidate, name, out var other)) earned += weight * Similarity(name, value, other);
         }
         // Nothing comparable besides the gate: the same tag / control type is all that can be said.
-        return total == 0 ? (ignore is null ? 0 : 1) : earned / total;
+        return total == 0 ? (extraWeights is null ? 0 : 1) : earned / total;
     }
 
     /// <summary>The best candidate and its score, and whether another one is just as good (then none can be chosen safely).</summary>

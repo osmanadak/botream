@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dışa ve içe aktarma · Botream Dokümanlar</title>
+<meta name="description" content="Görevler Botream sunucuları arasında bir görev paketi olarak taşınır: her görev için Botream'in görev dilinde bir metin dosyası içeren bir ZIP dosyası.">
+<link rel="alternate" hreflang="en" href="../export-import">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../">Web sitesi</a>
+  <a class="lang-link" href="../export-import" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Başlarken</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Genel bakış</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></details><details class="nav-group" data-nav="1" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Görev oluşturma</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">Görev düzenleyici</a></li><li><a href="recorder">Kayıt</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="export-import" aria-current="page">Dışa ve içe aktarma</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="ai">AI özellikleri</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Uygulamaları otomatikleştirme</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Otomasyonları çalıştırma</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Yönetim</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Referans</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Komut referansı</a></li><li><details class="nav-sub" data-nav="commands"><summary>Kategoriye göre<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Değişkenler</a></li><li><a href="commands-condition">Koşul</a></li><li><a href="commands-loop">Döngü</a></li><li><a href="commands-flow-control">Akış Denetimi</a></li><li><a href="commands-error-handling">Hata Yönetimi</a></li><li><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Masaüstü</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Veri</a></li><li><a href="commands-files-folders">Dosyalar ve Klasörler</a></li><li><a href="commands-email-api">E-posta ve API</a></li><li><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Dışa ve içe aktarma</h1>
+      <p>Görevler Botream sunucuları arasında bir <strong>görev paketi</strong> olarak taşınır: her görev için Botream&#39;in <a href="dsl">görev dilinde</a> bir metin dosyası içeren bir ZIP dosyası.</p>
+<p>Dışa ve içe aktarma için <strong>Görevleri düzenle</strong> yetkisi gerekir. İkisi de denetim kaydına yazılır.</p>
+<h2 id="export"><a class="anchor" href="#export" aria-hidden="true">#</a>Dışa aktarma</h2>
+<p><strong>Görevler</strong> sayfasında:</p>
+<ul>
+<li>Bir görevin menüsündeki <strong>Dışa aktar</strong> o görevi indirir.</li>
+<li><strong>Klasörü dışa aktar</strong> (bir klasör seçiliyken başlıkta) klasördeki ve alt klasörlerindeki bütün görevleri indirir.</li>
+</ul>
+<p>Paket, bu görevlerin <code>runtask</code>, <code>stoptask</code>, <code>pausetask</code> ve <code>resumetask</code> ile doğrudan ya da birbirleri üzerinden çağırdığı görevleri de alır; böylece diğer sunucuda bir bütün olarak çalışır. Her görev güncel genel sürümüyle dışa aktarılır; hiç gönderilmemiş bir görev yerel kopyanızdan alınır. Yalnızca görebildiğiniz görevler pakete girer.</p>
+<p>Dosyanın adı görevden ya da klasörden ve tarihten oluşur, örneğin <code>botream-Invoices-2026-12-11.zip</code>. İçinde:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Girdi</th>
+<th>İçerik</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>botream-package.json</code></td>
+<td>Görevlerin listesi: klasör, ad, açıklama</td>
+</tr>
+<tr>
+<td><code>tasks/&lt;klasör&gt;/&lt;ad&gt;.txt</code></td>
+<td>Her görev metin olarak</td>
+</tr>
+</tbody></table>
+</div><p>Paketteki görevler arasındaki çağrılar paket yolu olarak yazılır (<code>Finance/Login</code>); böylece paket nereye aktarılırsa aktarılsın çalışmaya devam eder.</p>
+<h2 id="import"><a class="anchor" href="#import" aria-hidden="true">#</a>İçe aktarma</h2>
+<ol>
+<li><strong>Görevler</strong> sayfasında <strong>İçe aktar</strong>&#39;ı seçin.</li>
+<li>ZIP dosyasını pencereye bırakın ya da tıklayıp seçin.</li>
+<li><strong>İçe aktarılacak klasör</strong>: paketin klasörlerinin altında oluşturulacağı klasör ya da <strong>Klasör yok (en üst düzey)</strong>.</li>
+<li><strong>Aynı adda bir görev zaten varsa</strong>: <strong>Yeni bir adla içe aktar</strong> (<code>Login (2)</code>) ya da <strong>Atla</strong> (o göreve yapılan çağrılar mevcut göreve gider).</li>
+<li><strong>İçe aktar</strong>&#39;ı seçin.</li>
+</ol>
+<p>Görevler <strong>yerel çalışma alanınıza</strong> gelir, gönderilmemiş olarak: başkaları görmez, zamanlamalar henüz kullanmaz. Düzenleyicide kontrol edin, sonra <a href="versions#push">gönderin</a>.</p>
+<p>Sonuç şunları listeler:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Liste</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>İçe aktarılanlar</strong></td>
+<td>Eklenen görevler; yeniden adlandırılan varsa yeni adıyla</td>
+</tr>
+<tr>
+<td><strong>Atlandı</strong></td>
+<td>Adı dolu olan görevler (<strong>Atla</strong> seçiliyken)</td>
+</tr>
+<tr>
+<td><strong>İçe aktarılamayanlar (hatalı)</strong></td>
+<td>Metninde hata olan görevler, satır ve mesajla; diğerleri aktarılır</td>
+</tr>
+<tr>
+<td><strong>Çağrılan ama bulunmayan görevler</strong></td>
+<td>Ne pakette ne de bu sunucuda olan görevlere yapılan çağrılar: bu görevleri oluşturun ya da çağrıyı değiştirin</td>
+</tr>
+</tbody></table>
+</div><p>Eksik klasörler oluşturulur, var olanlar kullanılır. Aktarılan görevler arasındaki çağrılar yeni yerlerine ve adlarına göre değiştirilir.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="versions"><span>Önceki</span>Sürümler ve çalışma alanları</a>
+      <a class="next" href="documentation"><span>Sonraki</span>Görev dokümantasyonu</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Oluşturulma 2026-12-24</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#export">Dışa aktarma</a></li><li class="d2"><a href="#import">İçe aktarma</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { HEALING_POLICIES } from './healing-schemas.js';
 
 // ─── Folders ──────────────────────────────────────────────────────────
 
-const folderName = z
+export const folderNameSchema = z
   .string()
   .trim()
   .min(1, 'Folder name is required')
@@ -26,20 +26,20 @@ export type FolderDto = z.infer<typeof folderDtoSchema>;
 export const folderListSchema = z.array(folderDtoSchema);
 
 export const createFolderRequestSchema = z.object({
-  name: folderName,
+  name: folderNameSchema,
   parentFolderId: z.number().int().positive().nullable().default(null),
 });
 export type CreateFolderRequest = z.input<typeof createFolderRequestSchema>;
 
 export const updateFolderRequestSchema = z.object({
-  name: folderName.optional(),
+  name: folderNameSchema.optional(),
   parentFolderId: z.number().int().positive().nullable().optional(),
 });
 export type UpdateFolderRequest = z.infer<typeof updateFolderRequestSchema>;
 
 // ─── Tasks ────────────────────────────────────────────────────────────
 
-const taskName = z
+export const taskNameSchema = z
   .string()
   .trim()
   .min(1, 'Task name is required')
@@ -141,14 +141,14 @@ export const listFoldersQuerySchema = z.object({
 export type ListFoldersQuery = z.input<typeof listFoldersQuerySchema>;
 
 export const createTaskRequestSchema = z.object({
-  name: taskName,
+  name: taskNameSchema,
   description: taskDescription.nullable().optional(),
   folderId: z.number().int().positive().nullable().optional(),
 });
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 
 export const updateTaskRequestSchema = z.object({
-  name: taskName.optional(),
+  name: taskNameSchema.optional(),
   description: taskDescription.nullable().optional(),
   folderId: z.number().int().positive().nullable().optional(),
   performance: taskPerformanceSettingsSchema.partial().optional(),
@@ -225,3 +225,46 @@ export const taskDependencyDtoSchema = z.object({
 });
 export type TaskDependencyDto = z.infer<typeof taskDependencyDtoSchema>;
 export const taskDependencyListSchema = z.array(taskDependencyDtoSchema);
+
+// ─── Export / import (task packages, see task-package/task-package.ts) ─
+
+/** Exports the given tasks and the folders' tasks (with subfolders), optionally with the tasks they call. */
+export const exportTasksQuerySchema = z.object({
+  taskIds: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.split(',').map(Number) : []))
+    .pipe(z.array(z.number().int().positive()).max(5000)),
+  folderIds: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.split(',').map(Number) : []))
+    .pipe(z.array(z.number().int().positive()).max(500)),
+  dependencies: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+});
+export type ExportTasksQuery = z.input<typeof exportTasksQuerySchema>;
+
+/** A task whose name is already taken in its folder: imported under a new name ("Import (2)") or skipped. */
+export const IMPORT_CONFLICT_MODES = ['rename', 'skip'] as const;
+export type ImportConflictMode = (typeof IMPORT_CONFLICT_MODES)[number];
+
+export const importTasksQuerySchema = z.object({
+  /** Folder the package's folders go under; none: the top level. */
+  folderId: z.coerce.number().int().positive().optional(),
+  conflict: z.enum(IMPORT_CONFLICT_MODES).default('rename'),
+});
+export type ImportTasksQuery = z.input<typeof importTasksQuerySchema>;
+
+export const taskImportResultSchema = z.object({
+  /** Imported into the user's local workspace, not pushed. */
+  imported: z.array(z.object({ taskId: z.number().int(), path: z.string(), renamedFrom: z.string().nullable() })),
+  skipped: z.array(z.object({ path: z.string(), reason: z.string() })),
+  /** Not imported: the text has errors. */
+  failed: z.array(z.object({ path: z.string(), errors: z.array(z.string()) })),
+  /** Task names called that are neither in the package nor in Botream. */
+  unresolved: z.array(z.object({ path: z.string(), reference: z.string() })),
+});
+export type TaskImportResult = z.infer<typeof taskImportResultSchema>;

@@ -133,9 +133,10 @@ public interface IWebAutomation : IAsyncDisposable
     /// <summary>
     /// The object properties of the element the selector finds right now (the first match, no
     /// waiting), as <see cref="FindCandidatesAsync"/> reads them; null when it is not there or hidden.
-    /// For measuring how much an element changed since it was captured.
+    /// For measuring how much an element changed since it was captured. Each of <paramref name="locators"/>
+    /// (property name → XPath) is added, with its XPath as the value, when it still finds this element.
     /// </summary>
-    Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, IReadOnlyDictionary<string, string> locators, CancellationToken cancellationToken);
 
     /// <summary>
     /// Among the elements matching the selector, the one closest to the anchor in the given

@@ -10,7 +10,7 @@ import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
-import { folderPath } from './folderPath';
+import { folderOptions, folderPath } from './folderPath';
 
 interface TaskFormValues {
   name: string;
@@ -44,18 +44,6 @@ interface TaskFormModalProps {
   onClose: () => void;
   /** `start` 'ai': the editor opens with the AI Task Generator. */
   onCreated: (taskId: number, start: NewTaskStart) => void;
-}
-
-interface FolderOption {
-  value: number;
-  title: string;
-  children: FolderOption[];
-}
-
-function folderOptions(folders: FolderDto[], parentId: number | null): FolderOption[] {
-  return folders
-    .filter((folder) => folder.parentFolderId === parentId)
-    .map((folder) => ({ value: folder.id, title: folder.name, children: folderOptions(folders, folder.id) }));
 }
 
 export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, onCreated }: TaskFormModalProps) {

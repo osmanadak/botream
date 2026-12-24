@@ -2,6 +2,7 @@ import {
   folderDtoSchema,
   folderListSchema,
   taskDependencyListSchema,
+  taskImportResultSchema,
   taskDetailDtoSchema,
   taskListSchema,
   taskVersionDtoSchema,
@@ -9,12 +10,15 @@ import {
   type Command,
   type CreateFolderRequest,
   type CreateTaskRequest,
+  type ExportTasksQuery,
   type FolderDto,
+  type ImportTasksQuery,
   type ListTasksQuery,
   type PullTaskRequest,
   type PushTaskRequest,
   type TaskDependencyDto,
   type TaskDetailDto,
+  type TaskImportResult,
   type TaskSummaryDto,
   type TaskVersionDto,
   type TaskVersionSummaryDto,
@@ -22,6 +26,7 @@ import {
   type UpdateFolderRequest,
   type UpdateTaskRequest,
 } from '@task1/shared';
+import { getFile } from './download';
 import { httpClient } from './httpClient';
 
 export const folderService = {
@@ -100,6 +105,22 @@ export const taskService = {
   },
   async removeClone(id: number): Promise<void> {
     await httpClient.delete(`/tasks/${id}/clone`);
+  },
+  // ─── Export / import (task packages) ────────────────────────────────
+
+  /** The ZIP of the tasks and folders' tasks; by default with the tasks they call. */
+  export(query: { taskIds?: number[]; folderIds?: number[]; dependencies?: boolean }): Promise<{ blob: Blob; fileName: string }> {
+    const params: ExportTasksQuery = {
+      ...(query.taskIds?.length ? { taskIds: query.taskIds.join(',') } : {}),
+      ...(query.folderIds?.length ? { folderIds: query.folderIds.join(',') } : {}),
+      dependencies: query.dependencies === false ? 'false' : 'true',
+    };
+    return getFile('/tasks/export', 'botream-tasks.zip', { params, timeout: 2 * 60 * 1000 });
+  },
+  /** Imports a task package (ZIP) into the local workspace. */
+  async import(file: Blob, query: ImportTasksQuery): Promise<TaskImportResult> {
+    const { data } = await httpClient.post<unknown>('/tasks/import', file, { params: query, headers: { 'Content-Type': 'application/zip' }, timeout: 5 * 60 * 1000 });
+    return taskImportResultSchema.parse(data);
   },
   async releaseLock(id: number): Promise<TaskDetailDto> {
     const { data } = await httpClient.post<unknown>(`/tasks/${id}/release-lock`);

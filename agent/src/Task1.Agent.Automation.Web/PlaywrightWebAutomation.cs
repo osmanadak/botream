@@ -309,11 +309,34 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         return ToCandidates(await Locate("css=" + css).EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, MaxCandidates));
     }
 
-    public async Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, IReadOnlyDictionary<string, string> locators, CancellationToken cancellationToken)
     {
         // The element the action uses (the first match), read only when it is there and visible right now.
-        var found = ToCandidates(await Locate(selector).First.EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, 1));
-        return found.Count == 0 ? null : found[0].Properties;
+        var element = Locate(selector).First;
+        var found = ToCandidates(await element.EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, 1));
+        if (found.Count == 0) return null;
+        var properties = new Dictionary<string, string>(found[0].Properties, StringComparer.OrdinalIgnoreCase);
+        if (locators.Count > 0)
+        {
+            // Each locator XPath that still finds this element (evaluated in its own document, so in frames too).
+            var names = locators.Keys.ToArray();
+            var hits = await element.EvaluateAsync<bool[]>(
+                """
+                (element, xpaths) => xpaths.map((xpath) => {
+                  try {
+                    const result = element.ownerDocument.evaluate(xpath, element.ownerDocument, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+                    for (let i = 0; i < result.snapshotLength; i++) if (result.snapshotItem(i) === element) return true;
+                  } catch { /* not a valid XPath */ }
+                  return false;
+                })
+                """,
+                names.Select(name => locators[name]).ToArray());
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (hits[i]) properties[names[i]] = locators[names[i]];
+            }
+        }
+        return properties;
     }
 
     private static List<ElementCandidate> ToCandidates(System.Text.Json.JsonElement found)

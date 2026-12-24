@@ -59,6 +59,7 @@ import { CaptureService } from './services/capture-service.js';
 import { ExecutionService } from './services/execution-service.js';
 import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
+import { TaskPackageService } from './services/task-package-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
 import { PerformanceService } from './services/performance-service.js';
@@ -218,7 +219,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const folderService = new FolderService(app.prisma);
   const taskService = new TaskService(app.prisma, folderService, auditService);
   await app.register(folderRoutes, { prefix: '/api', folderService });
-  await app.register(taskRoutes, { prefix: '/api', taskService });
+  const taskPackageService = new TaskPackageService(app.prisma, folderService, auditService);
+  await app.register(taskRoutes, { prefix: '/api', taskService, taskPackageService });
 
   const hub = new RealtimeHub();
   const wakeService = new WakeService(app.prisma, hub, app.log, options.wakeSender);

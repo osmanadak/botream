@@ -351,8 +351,10 @@ public sealed class WebAutomationTests : IDisposable
             Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
             Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("properties", captured)),
             Cmd("capture", P("action", "gettext"), P("dompath", "#saved"), P("output", "saved")),
-            // Found by its id, but its class changed since the capture: drift.
-            Cmd("capture", P("action", "hover"), P("dompath", "#btnCancel"), P("properties", """{"match":{"tag":"button","id":"btnCancel"},"other":{"class":"btn btn-light","text":"Cancel"}}""")),
+            // Found by its id, but the checked XPath no longer finds it (its class changed): drift.
+            Cmd("capture", P("action", "hover"), P("dompath", "#btnCancel"), P("properties", """{"match":{"tag":"button","id":"btnCancel","xpath":"//button[@class='btn btn-light']"},"other":{"text":"Cancel"}}""")),
+            // The checked XPath still finds it; an unchecked class change does not count.
+            Cmd("capture", P("action", "hover"), P("dompath", "#btnCancel"), P("properties", """{"match":{"tag":"button","xpath":"//button[@id='btnCancel']"},"other":{"class":"btn btn-light"}}""")),
         ], context, CancellationToken.None);
 
         Assert.Null(result.Error);
@@ -360,8 +362,9 @@ public sealed class WebAutomationTests : IDisposable
         var entry = Assert.Single(healed);
         Assert.Equal(("web", "#btnSave", "/html/body/button[2]"), (entry.Kind, entry.Original, entry.Healed));
         Assert.Equal("btnSaveOrder", entry.Properties["id"]);
-        Assert.Equal([ElementOutcome.Healed, ElementOutcome.Found], health.Select(item => item.Outcome));
-        Assert.InRange(health[1].Score!.Value, 0.7, 0.95);
+        Assert.Equal([ElementOutcome.Healed, ElementOutcome.Found, ElementOutcome.Found], health.Select(item => item.Outcome));
+        Assert.Equal(3.0 / 7, health[1].Score!.Value, 3); // id 3 of 3 + XPath 4: the XPath counts most
+        Assert.Equal(1, health[2].Score);
 
         // At 95 % the renamed button is not similar enough: the step fails and says how close it came.
         var strict = new Context.TaskExecutionContext(new CollectingSink()) { Healing = new HealingOptions(HealingMode.Auto, 0.95) };

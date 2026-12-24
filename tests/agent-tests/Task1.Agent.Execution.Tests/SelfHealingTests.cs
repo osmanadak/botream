@@ -193,8 +193,8 @@ public class SelfHealingTests
     public async Task Element_health_reports_how_the_element_was_found_and_how_much_it_drifted()
     {
         var desktop = new DesktopCommandsTests.FakeDesktop();
-        // Found by its locator, but its name changed since the capture.
-        desktop.Live["btnSave"] = Props(("controltype", "Button"), ("automationid", "btnSave"), ("name", "Save all"), ("classname", "Button"));
+        // Found by its locator, but a checked property reads differently now (an unchecked one, the name, does not count).
+        desktop.Live["btnSave"] = Props(("controltype", "Button"), ("automationid", "btnSave1"), ("name", "Save all"), ("classname", "Button"));
         var health = new CollectingHealthSink();
         var (found, _, _) = await Run(desktop, HealingOptions.Default, health: health);
         Assert.Null(found.Error);
@@ -218,11 +218,44 @@ public class SelfHealingTests
     }
 
     [Fact]
-    public void Drift_leaves_out_what_the_element_says()
+    public void Drift_leaves_out_unchecked_text()
     {
-        var captured = ElementSimilarity.ParseCaptured("""{"match":{"tag":"td","class":"amount"},"other":{"text":"1.250,00"}}""");
+        var captured = ElementSimilarity.ParseChecked("""{"match":{"tag":"td","class":"amount"},"other":{"text":"1.250,00"}}""");
         Assert.Equal(1, ElementSimilarity.Drift("web", captured, Props(("tag", "td"), ("class", "amount"), ("text", "990,10"))));
         Assert.Equal(0, ElementSimilarity.Drift("web", captured, Props(("tag", "th"), ("class", "amount"))));
         Assert.True(ElementSimilarity.Drift("web", captured, Props(("tag", "td"), ("class", "total"))) < 0.5);
+    }
+
+    [Fact]
+    public void Healing_does_not_compare_the_recorded_xpath()
+    {
+        // The recorder saves the relative XPath as a property; candidates never have one.
+        var captured = ElementSimilarity.ParseCaptured("""{"match":{"tag":"button","xpath":"//button[@type='submit']"},"other":{"class":"btn primary","type":"submit"}}""");
+        Assert.Equal(1, ElementSimilarity.Score("web", captured, Props(("tag", "button"), ("class", "btn primary"), ("type", "submit"))));
+    }
+
+    [Fact]
+    public void Drift_compares_only_the_checked_properties()
+    {
+        const string properties = """{"match":{"tag":"button","xpath":"//button[@type='submit']","index":"2"},"other":{"class":"btn primary","type":"submit","text":"Save"}}""";
+        var @checked = ElementSimilarity.ParseChecked(properties);
+        Assert.Equal(["tag", "xpath", "index"], @checked.Keys);
+        Assert.Equal(["xpath"], ElementSimilarity.Locators(@checked).Keys);
+
+        // The XPath still finds the element (the live read adds it): unchecked changes do not count.
+        Assert.Equal(1, ElementSimilarity.Drift("web", @checked, Props(("tag", "button"), ("class", "other"), ("xpath", "//button[@type='submit']"))));
+        // It no longer does.
+        Assert.Equal(0, ElementSimilarity.Drift("web", @checked, Props(("tag", "button"), ("class", "btn primary"))));
+    }
+
+    [Fact]
+    public void Drift_weighs_the_checked_xpath_most()
+    {
+        var @checked = ElementSimilarity.ParseChecked("""{"match":{"tag":"input","id":"email","xpath":"//input[@id='email']"},"other":{}}""");
+        var xpathKept = ElementSimilarity.Drift("web", @checked, Props(("tag", "input"), ("id", "mail"), ("xpath", "//input[@id='email']")));
+        var idKept = ElementSimilarity.Drift("web", @checked, Props(("tag", "input"), ("id", "email")));
+        Assert.True(xpathKept > idKept);
+        // Only the tag checked: a matching tag is all there is to compare.
+        Assert.Equal(1, ElementSimilarity.Drift("web", ElementSimilarity.ParseChecked("""{"match":{"tag":"td"},"other":{"class":"x"}}"""), Props(("tag", "td"))));
     }
 }

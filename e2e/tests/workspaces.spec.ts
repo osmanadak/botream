@@ -62,3 +62,34 @@ test('pulls a task with its dependencies from the public list', async ({ adminPa
   await page.locator('.ant-segmented').getByText('Public', { exact: true }).click();
   await expect(page.getByRole('row', { name: new RegExp(parent) }).getByText('You')).toBeVisible();
 });
+
+test('exports a task as a package and imports it under a new name', async ({ adminPage: page }) => {
+  const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });
+  const stamp = Date.now();
+  const child = `E2E export child ${stamp}`;
+  const parent = `E2E export parent ${stamp}`;
+  await publicTask(accessToken, child, [{ id: 'l', type: 'log', params: { message: 'child' } }]);
+  await publicTask(accessToken, parent, [{ id: 'r', type: 'runtask', params: { name: child } }]);
+
+  await page.goto('/tasks?ws=public');
+  await page.getByRole('button', { name: `Actions for ${parent}` }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Export' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^botream-.*\.zip$/);
+  // Named like the export: the import only takes ZIP files.
+  const file = test.info().outputPath('package.zip');
+  await download.saveAs(file);
+
+  await page.getByRole('button', { name: 'Import', exact: false }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import tasks' });
+  await dialog.locator('input[type=file]').setInputFiles(file);
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+
+  // Both tasks exist already, so both get a new name.
+  await expect(dialog.getByText('2 imported, 0 skipped, 0 not imported')).toBeVisible();
+  await expect(dialog.getByText(`/${child} (2) (renamed from ${child})`)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await page.goto('/tasks');
+  await expect(page.getByRole('row', { name: new RegExp(`${parent} \\(2\\)`) })).toBeVisible();
+});

@@ -408,6 +408,29 @@ const tr: Record<string, string> = {
   Search: 'Ara',
   'No global values yet. Create one, then use it in any task as $Global.Name$.':
     'Henüz genel değer yok. Bir tane oluşturun, sonra herhangi bir görevde $Global.Name$ olarak kullanın.',
+  // Export / import of tasks
+  'Choose a ZIP file to import': 'İçe aktarılacak ZIP dosyasını seçin',
+  'The package could not be imported': 'Paket içe aktarılamadı',
+  'Import tasks': 'Görevleri içe aktar',
+  Import: 'İçe aktar',
+  '{imported} imported, {skipped} skipped, {failed} not imported': '{imported} içe aktarıldı, {skipped} atlandı, {failed} içe aktarılamadı',
+  'The tasks are in your local workspace and have not been pushed: check them, then push them.': 'Görevler yerel çalışma alanınızda ve henüz yayınlanmadı (push): kontrol edip yayınlayın.',
+  Imported: 'İçe aktarılanlar',
+  '{path} (renamed from {name})': '{path} ({name} adından yeniden adlandırıldı)',
+  'Not imported (errors)': 'İçe aktarılamayanlar (hatalı)',
+  'Called tasks that do not exist': 'Çağrılan ama bulunmayan görevler',
+  '{path} calls {reference}': '{path}, {reference} görevini çağırıyor',
+  'A ZIP exported from Botream.': 'Botream’den dışa aktarılmış bir ZIP.',
+  'Click or drag the ZIP file here': 'ZIP dosyasını buraya sürükleyin ya da tıklayıp seçin',
+  'Import into': 'İçe aktarılacak klasör',
+  "The package's folders are created under it.": 'Paketteki klasörler bunun altında oluşturulur.',
+  'No folder (top level)': 'Klasör yok (en üst düzey)',
+  'When a task of the same name is already there': 'Aynı adda bir görev zaten varsa',
+  'Import it under a new name': 'Yeni bir adla içe aktar',
+  'The tasks could not be exported': 'Görevler dışa aktarılamadı',
+  Export: 'Dışa aktar',
+  'The tasks of this folder and its subfolders, with the tasks they call': 'Bu klasörün ve alt klasörlerinin görevleri, çağırdıkları görevlerle birlikte',
+  'Export folder': 'Klasörü dışa aktar',
 };
 
 export default tr;

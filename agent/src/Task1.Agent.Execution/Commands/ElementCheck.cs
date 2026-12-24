@@ -6,9 +6,9 @@ namespace Task1.Agent.Execution.Commands;
 
 /// <summary>
 /// Selector health of one use of an element command: how the element was found (own locator,
-/// fallback, self-healing, not at all) and how much it still looks like the element captured
-/// (<see cref="ElementSimilarity.Drift"/>). A selector whose element drifts is reported before
-/// it breaks. Only commands with captured object properties are measured.
+/// fallback, self-healing, not at all) and how much it still matches the properties checked at
+/// capture (<see cref="ElementSimilarity.Drift"/>). A selector whose element drifts is reported
+/// before it breaks. Only commands with checked object properties are measured.
 /// </summary>
 internal sealed class ElementCheck
 {
@@ -26,13 +26,19 @@ internal sealed class ElementCheck
         _captured = captured;
     }
 
-    /// <summary>A check for this use of the command, or null when nothing is reported or nothing was captured.</summary>
+    /// <summary>
+    /// A check for this use of the command, or null when nothing is reported or no properties were
+    /// checked. Only the checked properties (what the developer chose to find the element by) are compared.
+    /// </summary>
     public static ElementCheck? For(CommandNode command, TaskExecutionContext context, string kind)
     {
         if (context.ElementHealth is not { } sink) return null;
-        var captured = ElementSimilarity.ParseCaptured(command.Param("properties"));
-        return captured.Count == 0 ? null : new ElementCheck(command, sink, kind, captured);
+        var @checked = ElementSimilarity.ParseChecked(command.Param("properties"));
+        return @checked.Count == 0 ? null : new ElementCheck(command, sink, kind, @checked);
     }
+
+    /// <summary>The checked locators (web XPath, DOM path) to verify on the live element: name → XPath.</summary>
+    public IReadOnlyDictionary<string, string> Locators => ElementSimilarity.Locators(_captured);
 
     /// <summary>
     /// Compares the element as it is now with the captured one. False when it could not be read

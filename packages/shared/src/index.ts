@@ -25,6 +25,7 @@ export { buildTechnicalSummary, describeConnectionString, flowOutlineText, FLOW_
 export { inlineText, parseInlines, parseMarkdown, type MarkdownBlock, type MarkdownInline, type MarkdownList, type MarkdownListItem } from './documentation/markdown.js';
 export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
 export * from './templates/task-templates.js';
+export * from './task-package/task-package.js';
 
 // DSL
 export * from './dsl/command-definitions.js';

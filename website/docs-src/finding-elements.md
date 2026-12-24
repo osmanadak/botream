@@ -125,7 +125,7 @@ Applying and dismissing are recorded in the audit log.
 
 ## Selector health
 
-Selector health measures every captured element in normal runs, with no extra runs: just before each `capture` or `desktop` element action, the element is read and compared with the capture. The comparison uses the same score as self-healing, but leaves out the web text and value, since those are the data a task reads, not a sign that the page changed.
+Selector health measures every captured element in normal runs, with no extra runs: just before each `capture` or `desktop` element action, the element is read and compared with the capture. Only the properties checked in the capture's properties table are compared; unchecked ones do not count, however much they change. A checked XPath counts most: it scores only when it still finds this very element.
 
 ### Statuses
 

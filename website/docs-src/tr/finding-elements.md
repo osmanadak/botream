@@ -125,7 +125,7 @@ Uygulama ve yok sayma işlemleri denetim kaydına yazılır.
 
 ## Seçici sağlığı {#selector-health}
 
-Seçici sağlığı, yakalanan her elementi ek çalıştırma gerektirmeden normal çalıştırmalarda ölçer: her `capture` veya `desktop` element eyleminden hemen önce element okunur ve yakalamayla karşılaştırılır. Karşılaştırma self-healing ile aynı puanı kullanır, ancak web metnini ve değerini dışarıda bırakır; çünkü bunlar sayfanın değiştiğinin bir işareti değil, görevin okuduğu verilerdir.
+Seçici sağlığı, yakalanan her elementi ek çalıştırma gerektirmeden normal çalıştırmalarda ölçer: her `capture` veya `desktop` element eyleminden hemen önce element okunur ve yakalamayla karşılaştırılır. Yalnızca yakalamanın özellik tablosunda işaretli olan özellikler karşılaştırılır; işaretsiz olanlar ne kadar değişirse değişsin hesaba katılmaz. İşaretli bir XPath en çok ağırlığa sahiptir: yalnızca hâlâ bu elementin kendisini bulduğunda puan alır.
 
 ### Durumlar {#statuses}
 

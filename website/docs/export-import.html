@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export and import · Botream Docs</title>
+<meta name="description" content="Tasks move between Botream servers as a task package: a ZIP file with one text file per task in Botream's task language.">
+<link rel="alternate" hreflang="tr" href="tr/export-import">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../">Website</a>
+  <a class="lang-link" href="tr/export-import" hreflang="tr" lang="tr">Türkçe</a>
+  <span class="version">v0.1.16</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><details class="nav-group" data-nav="0"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2.5 4 2.5 4H5"/></svg><span>Getting started</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="./">Overview</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></details><details class="nav-group" data-nav="1" open><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Building tasks</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="editor">The task editor</a></li><li><a href="recorder">Recording</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="debugging">Debugging</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="export-import" aria-current="page">Export and import</a></li><li><a href="documentation">Task documentation</a></li><li><a href="ai">AI features</a></li></ul></details><details class="nav-group" data-nav="2"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Automating applications</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li></ul></details><details class="nav-group" data-nav="3"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Running automations</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></details><details class="nav-group" data-nav="4"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Administration</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></details><details class="nav-group" data-nav="5"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3"/></svg><span>Reference</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands">Command reference</a></li><li><details class="nav-sub" data-nav="commands"><summary>By category<svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><ul><li><a href="commands-variables">Variables</a></li><li><a href="commands-condition">Condition</a></li><li><a href="commands-loop">Loop</a></li><li><a href="commands-flow-control">Flow Control</a></li><li><a href="commands-error-handling">Error Handling</a></li><li><a href="commands-wait-delay">Wait &amp; Delay</a></li><li><a href="commands-messages-logs">Messages &amp; Logs</a></li><li><a href="commands-web">Web</a></li><li><a href="commands-desktop">Desktop</a></li><li><a href="commands-sap">SAP</a></li><li><a href="commands-data">Data</a></li><li><a href="commands-files-folders">Files &amp; Folders</a></li><li><a href="commands-email-api">Email &amp; API</a></li><li><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li><a href="commands-ai">AI</a></li></ul></details></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></details></nav>
+  <main class="content">
+    <article>
+      <h1>Export and import</h1>
+      <p>Tasks move between Botream servers as a <strong>task package</strong>: a ZIP file with one text file per task in Botream&#39;s <a href="dsl">task language</a>.</p>
+<p>Exporting and importing need the <strong>Edit tasks</strong> permission. Both are written to the audit log.</p>
+<h2 id="export"><a class="anchor" href="#export" aria-hidden="true">#</a>Export</h2>
+<p>On the <strong>Tasks</strong> page:</p>
+<ul>
+<li><strong>Export</strong> in a task&#39;s menu downloads that task.</li>
+<li><strong>Export folder</strong> (in the header while a folder is selected) downloads every task in the folder and its subfolders.</li>
+</ul>
+<p>The package also takes the tasks they call with <code>runtask</code>, <code>stoptask</code>, <code>pausetask</code> and <code>resumetask</code>, directly or through each other, so it runs as a whole on the other server. Each task is exported as its current public version; a task that was never pushed is exported from your local copy. You only get the tasks you can see.</p>
+<p>The file is named after the task or folder and the date, for example <code>botream-Invoices-2026-12-11.zip</code>. Inside:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>botream-package.json</code></td>
+<td>The list of tasks: folder, name, description</td>
+</tr>
+<tr>
+<td><code>tasks/&lt;folder&gt;/&lt;name&gt;.txt</code></td>
+<td>Each task as text</td>
+</tr>
+</tbody></table>
+</div><p>Calls between tasks of the package are written as package paths (<code>Finance/Login</code>), so they keep working wherever the package is imported.</p>
+<h2 id="import"><a class="anchor" href="#import" aria-hidden="true">#</a>Import</h2>
+<ol>
+<li>On the <strong>Tasks</strong> page, choose <strong>Import</strong>.</li>
+<li>Drop the ZIP file in the window or click to choose it.</li>
+<li><strong>Import into</strong>: the folder the package&#39;s folders are created under, or <strong>No folder (top level)</strong>.</li>
+<li><strong>When a task of the same name is already there</strong>: <strong>Import it under a new name</strong> (<code>Login (2)</code>) or <strong>Skip it</strong> (calls to it then go to the existing task).</li>
+<li>Choose <strong>Import</strong>.</li>
+</ol>
+<p>The tasks arrive in <strong>your local workspace</strong>, not pushed: nobody else sees them, and schedules do not use them yet. Check them in the editor, then <a href="versions#push">push</a> them.</p>
+<p>The result lists:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Imported</strong></td>
+<td>The tasks that were added, with the new name when one was renamed</td>
+</tr>
+<tr>
+<td><strong>Skipped</strong></td>
+<td>Tasks whose name was taken (with <strong>Skip it</strong>)</td>
+</tr>
+<tr>
+<td><strong>Not imported (errors)</strong></td>
+<td>Tasks whose text has errors, with the line and the message; the others are imported</td>
+</tr>
+<tr>
+<td><strong>Called tasks that do not exist</strong></td>
+<td>Calls to tasks that are neither in the package nor on this server: create them or change the call</td>
+</tr>
+</tbody></table>
+</div><p>Missing folders are created; folders that exist are reused. Calls between the imported tasks are changed to their new place and name.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="versions"><span>Previous</span>Versions and workspaces</a>
+      <a class="next" href="documentation"><span>Next</span>Task documentation</a>
+    </nav>
+    <footer class="footer">Botream 0.1.16 · Generated 2026-12-24</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#export">Export</a></li><li class="d2"><a href="#import">Import</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

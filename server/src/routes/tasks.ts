@@ -2,7 +2,9 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
   createTaskRequestSchema,
+  exportTasksQuerySchema,
   getTaskQuerySchema,
+  importTasksQuerySchema,
   listTasksQuerySchema,
   pullTaskRequestSchema,
   pushTaskRequestSchema,
@@ -11,13 +13,15 @@ import {
   updateTaskRequestSchema,
   type TaskDependencyDto,
   type TaskDetailDto,
+  type TaskImportResult,
   type TaskSummaryDto,
   type TaskVersionDto,
   type TaskVersionSummaryDto,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
+import type { TaskPackageService } from '../services/task-package-service.js';
 import type { TaskService } from '../services/task-service.js';
-import { parseOrThrow } from '../utils/errors.js';
+import { AppError, parseOrThrow } from '../utils/errors.js';
 
 const idParamsSchema = z.object({ id: z.coerce.number().int().positive() });
 const versionParamsSchema = idParamsSchema.extend({ versionNumber: z.coerce.number().int().positive() });
@@ -25,13 +29,19 @@ const versionParamsSchema = idParamsSchema.extend({ versionNumber: z.coerce.numb
 /** Task definitions can be large; allow bigger bodies than Fastify's 1 MB default. */
 const SAVE_BODY_LIMIT = 10 * 1024 * 1024;
 
+/** Task packages (ZIP) to import. */
+const PACKAGE_BODY_LIMIT = 100 * 1024 * 1024;
+
 export interface TaskRoutesOptions {
   taskService: TaskService;
+  taskPackageService: TaskPackageService;
 }
 
 /** Task authoring: the tasks.edit permission. */
-export const taskRoutes: FastifyPluginAsync<TaskRoutesOptions> = async (app, { taskService }) => {
+export const taskRoutes: FastifyPluginAsync<TaskRoutesOptions> = async (app, { taskService, taskPackageService }) => {
   app.addHook('preHandler', app.requirePermission('tasks.edit'));
+  // Task packages are posted as the ZIP itself.
+  app.addContentTypeParser(['application/zip', 'application/octet-stream'], { parseAs: 'buffer', bodyLimit: PACKAGE_BODY_LIMIT }, (_request, body, done) => done(null, body));
 
   app.get('/tasks', async (request): Promise<TaskSummaryDto[]> => {
     return taskService.list(parseOrThrow(listTasksQuerySchema, request.query), requireUser(request));
@@ -42,6 +52,25 @@ export const taskRoutes: FastifyPluginAsync<TaskRoutesOptions> = async (app, { t
     const task = await taskService.create(body, requireUser(request), request.ip);
     reply.status(201);
     return task;
+  });
+
+  // ─── Export / import ────────────────────────────────────────────────
+
+  /** A task package (ZIP of DSL text) of the given tasks and folders, with the tasks they call. */
+  app.get('/tasks/export', async (request, reply) => {
+    const query = parseOrThrow(exportTasksQuerySchema, request.query);
+    const { fileName, bytes } = await taskPackageService.export(query, requireUser(request), request.ip);
+    return reply
+      .header('Content-Type', 'application/zip')
+      .header('Content-Disposition', `attachment; filename="${fileName}"`)
+      .send(Buffer.from(bytes));
+  });
+
+  /** Imports a task package (the ZIP as the body) into the user's local workspace. */
+  app.post('/tasks/import', { bodyLimit: PACKAGE_BODY_LIMIT }, async (request): Promise<TaskImportResult> => {
+    const query = parseOrThrow(importTasksQuerySchema, request.query);
+    if (!Buffer.isBuffer(request.body)) throw AppError.badRequest('Send the package as application/zip');
+    return taskPackageService.import(new Uint8Array(request.body), query, requireUser(request), request.ip);
   });
 
   app.get('/tasks/:id', async (request): Promise<TaskDetailDto> => {

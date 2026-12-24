@@ -5,6 +5,7 @@ import {
   AppstoreOutlined,
   CloudOutlined,
   DeleteOutlined,
+  DownloadOutlined,
   EditOutlined,
   FilePdfOutlined,
   FileTextOutlined,
@@ -15,17 +16,21 @@ import {
   MoreOutlined,
   PlusOutlined,
   SearchOutlined,
+  UploadOutlined,
 } from '@ant-design/icons';
 import type { DocumentationSource, FolderDto, TaskSummaryDto, TaskWorkspace } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { TaskDocumentationDrawer } from '@/components/Documentation/TaskDocumentationDrawer';
 import { useDocumentationPdf } from '@/components/Documentation/useDocumentationPdf';
 import { FolderTree, type FolderSelection } from '@/components/Tasks/FolderTree';
+import { ImportTasksModal } from '@/components/Tasks/ImportTasksModal';
 import { TaskFormModal } from '@/components/Tasks/TaskFormModal';
 import { folderPath } from '@/components/Tasks/folderPath';
 import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useFolders, useTaskList, useTaskMutations } from '@/hooks/useTasks';
 import { getLanguage, t } from '@/i18n';
+import { saveBlob } from '@/services/download';
+import { taskService } from '@/services/taskService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
@@ -96,6 +101,20 @@ export default function TaskListPage() {
   const actions = useWorkspaceActions({ onLocal: (task) => open(task.id, 'local') });
   const [documentation, setDocumentation] = useState<{ taskId: number; source: DocumentationSource } | null>(null);
   const pdf = useDocumentationPdf();
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  /** Downloads a task package: the tasks or folder, with the tasks they call. */
+  const exportTasks = async (query: { taskIds?: number[]; folderIds?: number[] }) => {
+    setExporting(true);
+    try {
+      const { blob, fileName } = await taskService.export(query);
+      saveBlob(blob, fileName);
+    } catch (error) {
+      message.error(getErrorMessage(error, t('The tasks could not be exported')));
+    } finally {
+      setExporting(false);
+    }
+  };
   // The Local list documents the user's copy; Public (and tasks without a copy) the published version.
   const documentationSource = (task: TaskSummaryDto): DocumentationSource => (workspace === 'local' && task.local ? 'local' : 'published');
 
@@ -154,6 +173,7 @@ export default function TaskListPage() {
         disabled: pdf.busy,
         onClick: () => void pdf.download(task.id, documentationSource(task), getLanguage()),
       },
+      { key: 'export', icon: <DownloadOutlined />, label: t('Export'), disabled: exporting, onClick: () => void exportTasks({ taskIds: [task.id] }) },
       // A task never pushed is removed by cancelling its pull.
       ...(neverPushed ? [] : [{ key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDelete(task) }]),
     ];
@@ -285,9 +305,21 @@ export default function TaskListPage() {
             : t('Pushed versions: what schedules and runs use. Pull a task to change it.')
         }
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, task: null })}>
-            {t('New task')}
-          </Button>
+          <div className="flex gap-2">
+            <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
+              {t('Import')}
+            </Button>
+            {typeof folder === 'number' && (
+              <Tooltip title={t('The tasks of this folder and its subfolders, with the tasks they call')}>
+                <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void exportTasks({ folderIds: [folder] })}>
+                  {t('Export folder')}
+                </Button>
+              </Tooltip>
+            )}
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, task: null })}>
+              {t('New task')}
+            </Button>
+          </div>
         }
       />
       <Segmented<TaskWorkspace>
@@ -359,6 +391,7 @@ export default function TaskListPage() {
           navigate(`/tasks/${id}?ws=local${start === 'ai' ? '&start=ai' : ''}`);
         }}
       />
+      <ImportTasksModal open={importing} folders={folders} defaultFolderId={typeof folder === 'number' ? folder : null} onClose={() => setImporting(false)} />
       {actions.dialogs}
       <TaskDocumentationDrawer
         taskId={documentation?.taskId ?? null}

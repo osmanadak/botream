@@ -265,7 +265,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             async candidate =>
             {
                 var target = await Resolve(candidate);
-                await ElementCheck.AroundAsync(check, () => web.ReadPropertiesAsync(target, ct), () => ActAsync(action, target, web, command, context, timeout, ct));
+                await ElementCheck.AroundAsync(check, () => web.ReadPropertiesAsync(target, check!.Locators, ct), () => ActAsync(action, target, web, command, context, timeout, ct));
             },
             candidate => web.ExistsAsync(candidate, ct),
             candidate => $"web element '{candidate}'",

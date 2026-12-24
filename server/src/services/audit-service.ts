@@ -18,6 +18,8 @@ export const AUDIT_ACTIONS = {
   taskCancelPull: 'TASK_CANCEL_PULL',
   taskClone: 'TASK_CLONE',
   taskLockRelease: 'TASK_LOCK_RELEASE',
+  taskExport: 'TASK_EXPORT',
+  taskImport: 'TASK_IMPORT',
   /** The written parts of a task's documentation (technical description, developer notes) were saved. */
   taskDocumentationUpdate: 'TASK_DOCUMENTATION_UPDATE',
   executionStart: 'EXECUTION_START',
