@@ -608,7 +608,7 @@
         <div class="cmp-row" role="row">
           <div class="cmp-label" role="rowheader" data-i18n="cmp.r14">Lisans modeli</div>
           <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r14t">Rol, robot türü (attended / unattended) ve ek modüllere göre değişen karmaşık lisanslar.</span></span></div>
-          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r14b">Lisans yok: kullanıcı, robot, görev ve çalıştırma sayısı sınırsız.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r14b">Açık kaynak (Apache 2.0): kullanıcı, robot, görev ve çalıştırma sayısı sınırsız.</span></span></div>
         </div>
         <div class="cmp-row" role="row">
           <div class="cmp-label" role="rowheader" data-i18n="cmp.r15">Platform</div>
@@ -630,8 +630,8 @@
     <div class="wrap">
       <div class="section-head reveal">
         <span class="eyebrow" data-i18n="p.eyebrow">Ücretsiz</span>
-        <h2 data-i18n="p.title">Ücretsiz ve sınırsız.</h2>
-        <p data-i18n="p.lead">Lisans, deneme süresi ya da ücretli sürüm yok. İstediğiniz kadar kullanıcı, robot ve görevle süresiz kullanın.</p>
+        <h2 data-i18n="p.title">Açık kaynak, ücretsiz ve sınırsız.</h2>
+        <p data-i18n="p.lead">Botream, Apache 2.0 açık kaynak lisansıyla sunulur; deneme süresi ya da ücretli sürüm yoktur. İstediğiniz kadar kullanıcı, robot ve görevle süresiz kullanın.</p>
       </div>
       <div class="plans">
         <div class="plan reveal">
@@ -671,7 +671,7 @@
           </ul>
         </div>
       </div>
-      <p class="plans-note reveal"><span data-i18n="p.note">Kurun ve kullanmaya başlayın: bütün özellikler açık, lisans dosyası gerekmez.</span> <a href="#contact" data-i18n="p.contact">Bize yazın →</a></p>
+      <p class="plans-note reveal"><span data-i18n="p.note">Kurun ve kullanmaya başlayın: bütün özellikler açık, kaynak kodu GitHub'da.</span> <a href="#contact" data-i18n="p.contact">Bize yazın →</a></p>
     </div>
   </section>
 
@@ -681,7 +681,7 @@
       <div class="section-head reveal">
         <span class="eyebrow" data-i18n="d.eyebrow">İndir</span>
         <h2 data-i18n="d.title">Kurulum paketleri</h2>
-        <p data-i18n="d.lead">Önce sunucuyu kurun; robot makinelerine agent'ı buradan ya da sunucunun Agents sayfasından indirebilirsiniz. İkisi de ücretsizdir; lisans gerekmez.</p>
+        <p data-i18n="d.lead">Önce sunucuyu kurun; robot makinelerine agent'ı buradan ya da sunucunun Agents sayfasından indirebilirsiniz. İkisi de açık kaynak ve ücretsizdir.</p>
       </div>
       <div class="dl-grid">
         <div class="dl reveal" data-download="server">
@@ -763,7 +763,7 @@
         <details><summary data-i18n="q.2q">Görev geliştirmek için yazılım bilgisi gerekir mi?</summary><p data-i18n="q.2a">Hayır. Kayıt ve bloklarla görev hazırlanabilir. Daha karmaşık akışlar için aynı görev, okunaklı bir komut diliyle de düzenlenebilir.</p></details>
         <details><summary data-i18n="q.3q">Robot makinesinin başında birinin olması gerekir mi?</summary><p data-i18n="q.3a">Hayır. Gözetimsiz robot olarak kurulan makineler açılışta kendi oturumunu açar; görevler zamanlanmış olarak ya da kuyruktan beslenerek çalışır.</p></details>
         <details><summary data-i18n="q.4q">Ekran değişirse görevler bozulur mu?</summary><p data-i18n="q.4a">Botream öğeleri nesne özellikleri, yedek seçiciler ve yakındaki sabit bir etiketle bulur; küçük ekran değişikliklerinde görev çalışmaya devam eder. Bulamadığında hatanın ekran görüntüsünü ve o anki değişkenleri gösterir.</p></details>
-        <details><summary data-i18n="q.5q">Botream ücretli mi?</summary><p data-i18n="q.5a">Hayır. Botream ücretsizdir ve kullanımı sınırsızdır: kullanıcı, robot, görev ya da çalıştırma sınırı, deneme süresi ve lisans dosyası yoktur. Bütün özellikler herkese açıktır.</p></details>
+        <details><summary data-i18n="q.5q">Botream ücretli mi?</summary><p data-i18n="q.5a">Hayır. Botream, Apache 2.0 lisanslı açık kaynak bir yazılımdır: ücretsiz kullanabilir, değiştirebilir ve lisans koşullarıyla dağıtabilirsiniz. Kullanıcı, robot, görev ya da çalıştırma sınırı ve deneme süresi yoktur; bütün özellikler herkese açıktır.</p></details>
       </div>
     </div>
   </section>
@@ -887,7 +887,7 @@
     'q.2q': 'Do we need programmers to build tasks?', 'q.2a': 'No. Tasks can be built by recording and with blocks. For more complex flows the same task can also be edited in a readable command language.',
     'q.3q': 'Does someone have to sit at the robot machine?', 'q.3a': 'No. Machines installed as unattended robots sign in at startup; tasks run on a schedule or from a queue.',
     'q.4q': 'Do tasks break when the screen changes?', 'q.4a': 'Botream finds elements by object properties, fallback selectors and a stable label nearby, so small changes do not stop a task. When it cannot find one, it shows a screenshot of the failure and the variables at that moment.',
-    'q.5q': 'Does Botream cost anything?', 'q.5a': 'No. Botream is free and its use is unlimited: there is no limit on users, robots, tasks or runs, no trial period and no licence file. Every feature is open to everyone.',
+    'q.5q': 'Does Botream cost anything?', 'q.5a': 'No. Botream is open source software under the Apache 2.0 licence: you can use it free of charge, change it and distribute it under the terms of the licence. There is no limit on users, robots, tasks or runs and no trial period; every feature is open to everyone.',
     'c.eyebrow': 'Contact', 'c.title': 'See it on your own process.', 'c.lead': 'Tell us about the work you want to automate; we will look at it together and show live how Botream does it.',
     'c.b1': 'A live demo with your own applications', 'c.b2': 'An estimate of savings and payback', 'c.b3': 'An on-premise installation plan',
     'c.mail': 'Or write to us directly:',
@@ -914,22 +914,22 @@
     'cmp.r11': 'Installation', 'cmp.r11t': 'Several server components, separate databases and often an installation project.', 'cmp.r11b': 'One setup wizard for the server and one for robots; the only external component is SQL Server (the free Express edition is enough).',
     'cmp.r12': 'Cloud dependency', 'cmp.r12t': 'New features increasingly arrive in the cloud edition first.', 'cmp.r12b': 'One product, entirely in your network; it never needs the cloud to work.',
     'cmp.r13': 'Updates', 'cmp.r13t': 'Upgrades often need a planned project.', 'cmp.r13b': 'Robots fetch new versions from the server themselves; never while a task runs.',
-    'cmp.r14': 'Licensing model', 'cmp.r14t': 'Complex licences that vary by role, robot type (attended / unattended) and add-on modules.', 'cmp.r14b': 'No licences: unlimited users, robots, tasks and runs.',
+    'cmp.r14': 'Licensing model', 'cmp.r14t': 'Complex licences that vary by role, robot type (attended / unattended) and add-on modules.', 'cmp.r14b': 'Open source (Apache 2.0): unlimited users, robots, tasks and runs.',
     'cmp.r15': 'Platform', 'cmp.r15t': 'The orchestration server and extra features are often charged separately.', 'cmp.r15b': 'The whole platform is free; AI, queues, scheduling and the performance report included, no add-on modules.',
     'cmp.r16': 'Total cost', 'cmp.r16t': 'An installation project, extra infrastructure and specialist consulting come on top of the licences.', 'cmp.r16b': 'No licence fees and no extra infrastructure; your own team installs it in minutes.',
     'cmp.note': 'The "Typical enterprise RPA" column summarises common traits of enterprise RPA platforms on the market; it does not describe any particular product and may not apply to every one.',
     'nav.compare': 'Comparison', 'nav.pricing': 'Free', 'nav.download': 'Download',
-    'p.eyebrow': 'Free', 'p.title': 'Free and unlimited.',
-    'p.lead': 'No licences, no trial period, no paid edition. Use it for as long as you like, with as many users, robots and tasks as you need.',
+    'p.eyebrow': 'Free', 'p.title': 'Open source, free and unlimited.',
+    'p.lead': 'Botream is released under the Apache 2.0 open source licence, with no trial period and no paid edition. Use it for as long as you like, with as many users, robots and tasks as you need.',
     'p.s.sub': 'The whole platform', 'p.free': 'Free',
     'p.s.b1': 'Unlimited tasks, queues and schedules', 'p.s.b2': 'Unlimited users who run tasks and follow the results', 'p.s.b3': 'AI features, the performance report, vaults and the audit log', 'p.s.b4': 'Setup wizard and automatic updates for robots',
     'p.c.h': 'Building tasks', 'p.r.h': 'Robots', 'p.c.sub': 'Unlimited users', 'p.c.free': 'Free',
     'p.c.b1': 'Recorder, blocks and code editor', 'p.c.b2': 'Debugger, versions and publishing', 'p.c.b3': 'AI Task Generator and improving recordings with AI', 'p.c.b4': 'Every command; no add-on modules',
     'p.r.sub': 'Unlimited robots', 'p.r.free': 'Free',
     'p.r.b1': '<b>Attended or unattended:</b> as many robots as you want', 'p.r.b2': 'Web, desktop, Excel, email, database and AI commands', 'p.r.b3': 'Scheduled runs and runs fed from queues', 'p.r.b4': 'Unattended robots that sign in at startup',
-    'p.note': 'Install it and start: every feature is on and no licence file is needed.', 'p.contact': 'Write to us →',
+    'p.note': 'Install it and start: every feature is on, and the source code is on GitHub.', 'p.contact': 'Write to us →',
     'd.eyebrow': 'Download', 'd.title': 'Installation packages',
-    'd.lead': 'Install the server first; download the agent for robot machines here or from the server\'s Agents page. Both are free; no licence is needed.',
+    'd.lead': 'Install the server first; download the agent for robot machines here or from the server\'s Agents page. Both are open source and free.',
     'd.version': 'Version',
     'd.s': 'Web interface, API and scheduler; runs as a Windows service. The first setup is done in the browser.',
     'd.s.req': 'Windows 10/11 or Windows Server, 64-bit · SQL Server 2019 or later (Express is enough)', 'd.s.btn': 'Download the server (MSI)',
