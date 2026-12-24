@@ -114,7 +114,7 @@ See [AI features](ai.html).
 2. **What happened last time?** The **Last run** column of the **Schedules** page shows the outcome of the last trigger; hover over it for the message:
    - **Skipped**: there was no free agent, the agent was offline, or "The previous run is still going". The schedule tries again at its next time.
    - **Waiting for an agent**: no agent was free and the schedule waits for one (see [Waiting for an agent](schedules.html#waiting-for-an-agent)).
-   - **Failed**: for example "The task has never been saved" (the task has no public version: push it first, see [Versions](versions.html)), "The task has been deleted", or the [license](licenses.html) has expired.
+   - **Failed**: for example "The task has never been saved" (the task has no public version: push it first, see [Versions](versions.html)) or "The task has been deleted".
 3. **Is the target agent able to run it?** The agent (or a member of the agent group) must be online, approved and not busy. For desktop work it needs a signed-in session: install machines that run schedules as **Unattended robot**.
 4. **Was the server stopped at the time?** A run is missed when the server was not running at the scheduled time. Under **If a run is missed** a schedule either uses **Skip it** (the default) or **Run once when back (within 24 h)**.
 

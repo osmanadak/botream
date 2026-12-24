@@ -207,15 +207,6 @@ const tr: Record<string, string> = {
   'Username is required': 'Kullanıcı adı gerekli',
   'Describe what the task should do': 'Görevin ne yapması gerektiğini açıklayın',
   'Enter a schedule': 'Bir zamanlama girin',
-
-  // License (messages with dates or numbers in them stay as the server wrote them)
-  'Only members of the Admin role can see and change the license': 'Lisansı yalnızca Admin rolünün üyeleri görebilir ve değiştirebilir',
-  'This is not a Botream license file (it is not JSON). Choose the .lic file you received.': 'Bu bir Botream lisans dosyası değil (JSON değil). Size gönderilen .lic dosyasını seçin.',
-  'This is not a valid Botream license file.': 'Bu geçerli bir Botream lisans dosyası değil.',
-  'The license signature is not valid: the file was changed or it was not issued for this Botream version. Upload the original .lic file.':
-    'Lisans imzası geçersiz: dosya değiştirilmiş ya da bu Botream sürümü için düzenlenmemiş. Özgün .lic dosyasını yükleyin.',
-  'The license file is empty': 'Lisans dosyası boş',
-  'This is not a Botream license file (too large)': 'Bu bir Botream lisans dosyası değil (çok büyük)',
 };
 
 export default tr;

@@ -3,7 +3,6 @@ import {
   ADMIN_ROLE_NAME,
   type CreateUserInput,
   type PaginatedUsers,
-  type Permission,
   type RoleDto,
   type SaveRoleInput,
   type UpdateRoleInput,
@@ -72,20 +71,12 @@ function toRoleDto(role: Prisma.RoleGetPayload<{ select: typeof ROLE_SELECT }>):
 const sameNames = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((name) => b.some((other) => other.toLowerCase() === name.toLowerCase()));
 
-/** The license checks of user and role changes (see LicenseService). */
-export interface UserSeatGuard {
-  assertUserSeats(change: { userId: number | null; isActive: boolean; roleIds: readonly number[] }): Promise<void>;
-  assertRoleSeats(roleId: number, permissions: readonly Permission[]): Promise<void>;
-}
-
 /** Users and roles. Every user has at least one role; at least one active user keeps the Admin role. */
 export class UserService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly audit: AuditService,
     private readonly access: AccessService,
-    /** Refuses changes that need more Administrator or Bot Creator seats than the license has. */
-    private readonly license?: UserSeatGuard,
   ) {}
 
   async list(query: ListUsersInput): Promise<PaginatedUsers> {
@@ -173,7 +164,6 @@ export class UserService {
     if (input.description !== undefined) data.description = input.description || null;
     // The system role always has every permission: what is sent for it is ignored.
     if (input.permissions !== undefined && !role.isSystem) data.permissionsJson = JSON.stringify(input.permissions);
-    if (input.permissions !== undefined && !role.isSystem) await this.license?.assertRoleSeats(id, input.permissions);
     if (input.directoryGroups !== undefined) data.directoryGroups = input.directoryGroups.length > 0 ? JSON.stringify(input.directoryGroups) : null;
     await this.prisma.role.update({ where: { id }, data });
     this.access.invalidate();
@@ -220,7 +210,6 @@ export class UserService {
     await this.assertUnique({ username: input.username, email: input.email });
     const roles = await this.resolveRoles(input.roles);
     if (roles.some((role) => role.isSystem)) this.assertAdminActor(actor, `give the ${ADMIN_ROLE_NAME} role`);
-    await this.license?.assertUserSeats({ userId: null, isActive: input.isActive, roleIds: roles.map((role) => role.id) });
 
     const user = await this.prisma.user.create({
       data: {
@@ -273,9 +262,6 @@ export class UserService {
     if (losesAdmin) await this.assertAnotherActiveAdmin(existing.id);
 
     if (input.email && input.email !== existing.email) await this.assertUnique({ email: input.email });
-    if (rolesChange || (input.isActive === true && !existing.isActive)) {
-      await this.license?.assertUserSeats({ userId: id, isActive: input.isActive ?? existing.isActive, roleIds: newRoles.map((role) => role.id) });
-    }
 
     const data: Prisma.UserUncheckedUpdateInput = {};
     if (input.email !== undefined) data.email = input.email;

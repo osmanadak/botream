@@ -60,7 +60,6 @@ test('makes a role, gives it as a second role, and the menu and the server follo
     await expect(menu.getByRole('menuitem', { name: /Schedules/ })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: /Tasks/ })).toHaveCount(0);
     await expect(menu.getByRole('menuitem', { name: /Roles/ })).toHaveCount(0);
-    await expect(userPage.getByRole('button', { name: 'Licenses' })).toHaveCount(0); // the trial banner is for admins
     await userPage.goto('/schedules');
     await expect(userPage.getByRole('heading', { name: 'Schedules' })).toBeVisible();
     const userToken = await tokenFor('user');

@@ -41,7 +41,7 @@ These are the permissions a role can have. The server checks them on every reque
 
 Everyone who signs in sees the dashboard and their [Inbox](inbox.html), whatever their roles.
 
-> **Important:** **Manage users and roles** and **Manage settings** are powerful: give them only to people you trust with the whole platform. Some things stay with members of the **Admin** role whatever the permissions: giving the Admin role, changing, resetting or deactivating Admin accounts, changing the Admin role, the directory (LDAP) settings, the [license](licenses.html) and uploading agent installers. Changing where a stored password or key is sent (the mail server or its user name, the directory's lookup account, the AI address) needs that password or key to be entered again.
+> **Important:** **Manage users and roles** and **Manage settings** are powerful: give them only to people you trust with the whole platform. Some things stay with members of the **Admin** role whatever the permissions: giving the Admin role, changing, resetting or deactivating Admin accounts, changing the Admin role, the directory (LDAP) settings and uploading agent installers. Changing where a stored password or key is sent (the mail server or its user name, the directory's lookup account, the AI address) needs that password or key to be entered again.
 
 ### Pages and permissions {#pages-per-role}
 
@@ -63,7 +63,6 @@ The menu shows only the pages a user's permissions open:
 | **Administration → Performance** | See performance |
 | **Administration → Audit log** | See the audit log |
 | **Administration → System health** | See system health |
-| **Administration → Licenses** | Members of the Admin role only |
 
 ### Manage roles {#manage-roles}
 

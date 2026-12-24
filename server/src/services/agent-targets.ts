@@ -1,8 +1,10 @@
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
-import { RUNNER_AGENT_WHERE } from '../licensing/license-service.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { can } from './access-service.js';
 import { AppError } from '../utils/errors.js';
+
+/** Unattended robots, and agents too old to say how they were installed (treated as robots). */
+export const ROBOT_AGENT_WHERE: Prisma.AgentWhereInput = { OR: [{ unattended: true }, { unattended: null }] };
 
 /** Someone using an agent by hand (a run from the Run dialog or the editor, a capture). */
 export interface AgentUser {
@@ -51,28 +53,28 @@ export function captureRefusal(agent: AgentAccessFields, person: AgentUser): str
 
 /** The agents an "any agent" run by hand may go to: robots, and the person's own workstations. */
 export function manualRunAgentsWhere(person: AgentUser): Prisma.AgentWhereInput {
-  return person.editsTasks ? { OR: [...(RUNNER_AGENT_WHERE.OR ?? []), { unattended: false, ownerUserId: person.id }] } : RUNNER_AGENT_WHERE;
+  return person.editsTasks ? { OR: [...(ROBOT_AGENT_WHERE.OR ?? []), { unattended: false, ownerUserId: person.id }] } : ROBOT_AGENT_WHERE;
 }
 
 /**
- * Schedules and triggers run with nobody present, so they need unattended robot agents (Runner
- * license seats): a workstation agent is refused as their target, and so is a group whose members
+ * Schedules and triggers run with nobody present, so they need unattended robot agents:
+ * a workstation agent is refused as their target, and so is a group whose members
  * are all workstations. A group with robots may also hold workstations; runs then go to the robots.
  */
 export async function assertRobotTarget(prisma: PrismaClient, agentId: number | null, agentGroupId: number | null, what: 'Schedules' | 'Triggers'): Promise<void> {
   if (agentId !== null) {
     const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { name: true, unattended: true } });
     if (agent?.unattended === false) {
-      throw AppError.badRequest(`'${agent.name}' is a workstation agent. ${what} run on unattended robot agents (Runner license): choose a robot agent`);
+      throw AppError.badRequest(`'${agent.name}' is a workstation agent. ${what} run on unattended robot agents: choose a robot agent`);
     }
   }
   if (agentGroupId !== null) {
     const [members, robots] = await Promise.all([
       prisma.agentGroupMember.count({ where: { agentGroupId } }),
-      prisma.agentGroupMember.count({ where: { agentGroupId, agent: RUNNER_AGENT_WHERE } }),
+      prisma.agentGroupMember.count({ where: { agentGroupId, agent: ROBOT_AGENT_WHERE } }),
     ]);
     if (members > 0 && robots === 0) {
-      throw AppError.badRequest(`Every agent of this group is a workstation agent. ${what} run on unattended robot agents (Runner license): add a robot agent to the group or choose another`);
+      throw AppError.badRequest(`Every agent of this group is a workstation agent. ${what} run on unattended robot agents: add a robot agent to the group or choose another`);
     }
   }
 }

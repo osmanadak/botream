@@ -19,7 +19,6 @@ export * from './schemas/ai-command-schemas.js';
 export * from './schemas/server-mail-schemas.js';
 export * from './schemas/ai-explore-schemas.js';
 export * from './schemas/admin-schemas.js';
-export * from './schemas/license-schemas.js';
 export * from './schemas/documentation-schemas.js';
 export { buildTechnicalSummary, describeConnectionString, flowOutlineText, FLOW_OUTLINE_LIMIT, redactParams } from './documentation/technical-summary.js';
 export { inlineText, parseInlines, parseMarkdown, type MarkdownBlock, type MarkdownInline, type MarkdownList, type MarkdownListItem } from './documentation/markdown.js';

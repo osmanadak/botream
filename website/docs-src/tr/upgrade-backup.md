@@ -86,8 +86,6 @@ Ajanlar görev verisi tutmaz. `C:\ProgramData\Botream\agent.json` ajanın ayarla
 4. **Administrator** adımında **Keep the existing accounts** seçeneğini işaretli bırakın ve **Encryption key of the previous installation** değerini girin. Bu anahtar olmadan saklanan parolalar (kasalar, e-posta, yapay zekâ anahtarı) okunamaz ve yeniden girilmeleri gerekir.
 5. **Finish setup** düğmesine tıklayın. Kullanıcılar mevcut hesaplarıyla oturum açar.
 
-Bir lisans tek bir sunucunun anahtarı için verilir; bu nedenle eski makinede yüklenen lisanslar yenisinde sayılmaz: yeni makinenin **Server key** değeri için verilmiş bir lisans yükleyin (bkz. [Lisanslar](licenses.html#the-server-key)).
-
 Kurulum yeni bir **Agent registration token** oluşturur. Bu nedenle ajanların yeni belirtece ve değiştiyse yeni sunucu adresine ihtiyacı vardır: her ajanın tepsi simgesinden **Settings** öğesini açın, **Change as administrator** düğmesine tıklayın ve bunları girin ([Ajanları kurun](install-agent.html#change-the-server-address-or-token)).
 
 ## Kaldırma {#uninstall}

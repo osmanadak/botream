@@ -116,7 +116,6 @@ Tablo ana grupları özetler. Swagger UI rotaların çoğunu ayrıntılı olarak
 | Performans | `GET /api/performance`, `GET /api/performance/export` (Excel), iş birimleri | See performance (iş birimi listesi: Edit tasks da) |
 | Yapay zeka | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analiz: Run tasks veya See all runs |
 | Yönetim | `/api/users`, `/api/roles` (`GET /api/roles/names`: oturum açmış her kullanıcı), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
-| Lisans | `GET /api/license/status`; `GET /api/license`, `POST /api/license/check`, `POST /api/license` | Oturum açmış her kullanıcı / Admin rolünün üyeleri |
 | Sistem | `GET /api/system/health` (herkese açık denetim), `GET /api/system/health/details` | Herkese açık / See system health |
 
 Canlı güncellemeler (çalıştırma günlükleri, ajan durumu) REST API'nin parçası değildir: web uygulaması bunları Socket.io üzerinden `/monitor` ile alır.

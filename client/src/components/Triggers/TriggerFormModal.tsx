@@ -139,7 +139,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
 
   const agentOptions: DefaultOptionType[] = agents.map((agent) => ({
     value: `agent:${agent.id}`,
-    // Triggers run on unattended robot agents (Runner license seats).
+    // Triggers run on unattended robot agents.
     disabled: agent.mode === 'workstation',
     label:
       agent.mode === 'workstation'

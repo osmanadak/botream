@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { PERMISSIONS, type HumanTaskDto, type RoleDto, type UserDto } from '@task1/shared';
-import { AccessService, permissionsOf } from '../../server/src/services/access-service.js';
+import { permissionsOf } from '../../server/src/services/access-service.js';
 import { bearer, createTestApp, login, refresh, resetData, setUserRoles } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -181,13 +181,7 @@ describe('users with several roles', () => {
     expect((await call(runner, 'GET', '/api/human-tasks')).json<HumanTaskDto[]>().map((task) => task.title)).toEqual(['Approve invoice']);
   });
 
-  it('counts the active users who have a permission', async () => {
-    const access = new AccessService(app.prisma);
-    expect(await access.countActiveUsersWith('users.manage')).toBe(1);
-    expect(await access.countActiveUsersWith('tasks.run')).toBe(3);
-    expect(await access.countActiveUsersWith('tasks.edit')).toBe(2);
-    await asAdmin('DELETE', `/api/users/${await userId('runner')}`);
-    expect(await access.countActiveUsersWith('tasks.run')).toBe(2);
+  it('ignores unknown permissions stored on a role', () => {
     expect(permissionsOf([{ isSystem: false, permissionsJson: '["tasks.run","nonsense"]' }, { isSystem: false, permissionsJson: 'not json' }])).toEqual(['tasks.run']);
   });
 });

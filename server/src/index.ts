@@ -42,8 +42,8 @@ async function hasUsers(databaseUrl: string): Promise<boolean> {
 
 async function startServer(): Promise<void> {
   const env = loadEnv(withServerConfig());
-  // Migrations first: building the app already reads the database (agents marked offline,
-  // the trial start), which fails on a new, empty database.
+  // Migrations first: building the app already reads the database (agents marked
+  // offline), which fails on a new, empty database.
   const { applied, modified } = await migrate(env.DATABASE_URL);
   const app = await buildApp(env);
   if (applied.length > 0) app.log.info({ migrations: applied }, 'Database updated');

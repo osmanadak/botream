@@ -170,8 +170,6 @@ for (const language of LANGUAGES) {
         route.fulfill({ json: { installer: { fileName: 'Botream-Agent-0.1.14.msi', version: '0.1.14', url: '/downloads/Botream-Agent-0.1.14.msi', sizeBytes: 234_099_148 } } }),
       );
       await page.route('**/api/admin/agents/registration-token', (route) => route.fulfill({ json: { token: REGISTRATION_TOKEN } }));
-      // A licensed server: no trial or expiry banner, whatever the test database's license is.
-      await page.route('**/api/license/status', (route) => route.fulfill({ json: { status: 'valid', expiresAt: '2027-12-31', daysLeft: 400 } }));
 
       await page.goto('/admin/agents');
       const table = page.locator('.ant-table').first();

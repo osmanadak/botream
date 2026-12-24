@@ -114,7 +114,7 @@ Bkz. [Yapay zeka özellikleri](ai.html).
 2. **Son seferde ne oldu?** **Schedules** sayfasının **Last run** sütunu son tetiklemenin sonucunu gösterir; mesajı görmek için fareyle üzerine gelin:
    - **Skipped**: Boş ajan yoktu, ajan çevrimdışıydı veya "The previous run is still going". Zamanlama bir sonraki zamanında yeniden dener.
    - **Waiting for an agent**: Boş ajan yoktu ve zamanlama bir ajan bekliyor (bkz. [Ajan beklemek](schedules.html#waiting-for-an-agent)).
-   - **Failed**: Örneğin "The task has never been saved" (görevin genel sürümü yok: önce push edin, bkz. [Sürümler](versions.html)), "The task has been deleted" veya [lisansın](licenses.html) süresi dolmuş.
+   - **Failed**: Örneğin "The task has never been saved" (görevin genel sürümü yok: önce push edin, bkz. [Sürümler](versions.html)) veya "The task has been deleted".
 3. **Hedef ajan görevi çalıştırabilir mi?** Ajan (veya ajan grubunun bir üyesi) çevrimiçi, onaylanmış ve meşgul olmayan durumda olmalıdır. Masaüstü işleri için oturum açılmış bir oturum gerekir: zamanlamaları çalıştıran makineleri **Unattended robot** olarak yükleyin.
 4. **O sırada sunucu durdurulmuş muydu?** Zamanlanan saatte sunucu çalışmıyorsa çalıştırma kaçırılır. **If a run is missed** altında bir zamanlama ya **Skip it** (varsayılan) ya da **Run once when back (within 24 h)** seçeneğini kullanır.
 

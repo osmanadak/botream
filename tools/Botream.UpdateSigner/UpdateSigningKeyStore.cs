@@ -4,7 +4,7 @@ using System.Text;
 namespace Botream.UpdateSigner;
 
 /// <summary>
-/// The update signing key of this Windows user, like the License Generator's signing key: the
+/// The update signing key of this Windows user: the
 /// private key (PKCS#8) encrypted with DPAPI for the current user in <c>update-signing.dpapi</c>,
 /// the public key as PEM next to it, both in <c>%LOCALAPPDATA%\Botream Build</c>. A
 /// password-protected backup moves the key to another build machine.

@@ -86,8 +86,6 @@ Agents hold no task data. `C:\ProgramData\Botream\agent.json` keeps the agent's 
 4. On the **Administrator** step, leave **Keep the existing accounts** checked and enter the **Encryption key of the previous installation**. Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.
 5. Click **Finish setup**. Users sign in with their existing accounts.
 
-A license is issued for one server's key, so the licenses uploaded on the old machine do not count on the new one: upload a license for the new machine's **Server key** (see [Licenses](licenses.html#the-server-key)).
-
 The setup creates a new **Agent registration token**. Agents therefore need the new token, and the new server address if it changed: open **Settings** from each agent's tray icon, click **Change as administrator** and enter them ([Install agents](install-agent.html#change-the-server-address-or-token)).
 
 ## Uninstall

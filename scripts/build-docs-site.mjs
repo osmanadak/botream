@@ -144,7 +144,7 @@ const NAV = [
   ['editor', 'recorder', 'dsl', 'variables', 'formulas', 'debugging', 'versions', 'export-import', 'documentation', 'ai'],
   ['web-automation', 'desktop-automation', 'sap', 'finding-elements', 'error-handling'],
   ['agents', 'running-tasks', 'schedules', 'triggers', 'queues', 'inbox', 'vaults', 'performance'],
-  ['users-roles', 'settings', 'licenses', 'monitoring'],
+  ['users-roles', 'settings', 'monitoring'],
   ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'],
 ];
 const ORDER = NAV.flat();

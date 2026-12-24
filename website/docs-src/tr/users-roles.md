@@ -41,7 +41,7 @@ Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte 
 
 Oturum açan herkes, rolleri ne olursa olsun gösterge panelini ve kendi [Inbox](inbox.html)'ını görür.
 
-> **Önemli:** **Manage users and roles** ve **Manage settings** güçlü yetkilerdir: bunları yalnızca tüm platformu emanet edebileceğiniz kişilere verin. Bazı işler, yetkiler ne olursa olsun **Admin** rolünün üyelerinde kalır: Admin rolünü vermek, Admin hesaplarını değiştirmek, parolalarını sıfırlamak veya devre dışı bırakmak, Admin rolünü değiştirmek, dizin (LDAP) ayarları, [lisans](licenses.html) ve ajan kurulum paketlerini yüklemek. Kayıtlı bir parolanın veya anahtarın gönderildiği yeri değiştirmek (posta sunucusu veya kullanıcı adı, dizinin arama hesabı, yapay zekâ adresi) o parolanın veya anahtarın yeniden girilmesini gerektirir.
+> **Önemli:** **Manage users and roles** ve **Manage settings** güçlü yetkilerdir: bunları yalnızca tüm platformu emanet edebileceğiniz kişilere verin. Bazı işler, yetkiler ne olursa olsun **Admin** rolünün üyelerinde kalır: Admin rolünü vermek, Admin hesaplarını değiştirmek, parolalarını sıfırlamak veya devre dışı bırakmak, Admin rolünü değiştirmek, dizin (LDAP) ayarları ve ajan kurulum paketlerini yüklemek. Kayıtlı bir parolanın veya anahtarın gönderildiği yeri değiştirmek (posta sunucusu veya kullanıcı adı, dizinin arama hesabı, yapay zekâ adresi) o parolanın veya anahtarın yeniden girilmesini gerektirir.
 
 ### Sayfalar ve yetkiler {#pages-per-role}
 
@@ -63,7 +63,6 @@ Menü yalnızca kullanıcının yetkilerinin açtığı sayfaları gösterir:
 | **Administration → Performance** | See performance |
 | **Administration → Audit log** | See the audit log |
 | **Administration → System health** | See system health |
-| **Administration → Licenses** | Yalnızca Admin rolünün üyeleri |
 
 ### Rolleri yönetme {#manage-roles}
 

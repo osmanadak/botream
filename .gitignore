@@ -35,9 +35,7 @@ installer/**/bin/
 installer/**/obj/
 tools/**/bin/
 tools/**/obj/
-tests/license-generator-tests/**/bin/
-tests/license-generator-tests/**/obj/
-# License signing keys and their backups (the generator keeps the key in %LOCALAPPDATA%)
+# Signing keys and their backups (kept in %LOCALAPPDATA%)
 *.dpapi
 
 # Installer build output (staged files and MSI packages)

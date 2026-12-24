@@ -162,7 +162,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
                   label: t('Agents'),
                   options: agents.map((agent) => ({
                     value: `agent:${agent.id}`,
-                    // Schedules run on unattended robot agents (Runner license seats).
+                    // Schedules run on unattended robot agents.
                     disabled: agent.mode === 'workstation',
                     label:
                       agent.mode === 'workstation'

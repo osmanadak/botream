@@ -62,7 +62,7 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Queues | Queue create, Queue update, Queue delete |
 | Global values | Global value create, Global value update, Global value delete |
 | Agents | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
-| Settings and license | Settings update, Mail test, Retention run, License upload |
+| Settings | Settings update, Mail test, Retention run |
 | Performance | Business unit create / update / delete |
 | AI and self-healing | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss |
 
@@ -99,4 +99,3 @@ See [Finding elements reliably](finding-elements.html) for the full page and wha
 | **Agents** | Approve, retire and group agents; install agents | [Agents](agents.html) |
 | **Settings** | Platform-wide configuration | [Settings](settings.html) |
 | **Performance** | Work done and time saved | [Performance measurement](performance.html) |
-| **Licenses** | The license in force, the seats in use and the server key | [Licenses](licenses.html) |

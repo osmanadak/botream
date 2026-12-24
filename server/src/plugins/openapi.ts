@@ -53,11 +53,6 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'POST /api/settings/retention/run': { summary: 'Delete records past their retention now', response: shared.retentionResultSchema, permissions: 'settings.manage' },
   'GET /api/audit-logs': { summary: 'Search the audit log', query: shared.listAuditLogsQuerySchema, response: shared.paginatedAuditLogsSchema, permissions: 'audit.view' },
   'GET /api/audit-logs/facets': { summary: 'Actions and target types in the audit log', response: shared.auditFacetsSchema, permissions: 'audit.view' },
-  // License
-  'GET /api/license/status': { summary: 'License status', description: 'valid, expiringSoon (30 days or less), expired, trial or trialExpired, with the last valid day and the days left; no counts. Runs are refused while expired or trialExpired.', response: shared.licenseStatusDtoSchema, permissions: EVERYONE },
-  'GET /api/license': { summary: 'The license, usage and history', description: 'The license in force, the seats in use (Administrators: users.manage, Bot Creators: tasks.edit, Runners: approved agents) and every uploaded license.', response: shared.licenseInfoDtoSchema, permissions: 'members of the Admin role' },
-  'POST /api/license/check': { summary: 'Check a license file', description: 'Verifies the text of a .lic file without installing it; warns when fewer seats are licensed than used.', body: shared.uploadLicenseRequestSchema, response: shared.licenseCheckResultSchema, permissions: 'members of the Admin role' },
-  'POST /api/license': { summary: 'Install a license file', description: '`content`: the text of the .lic file. Refused when the signature does not match, the format is unknown or it has already expired (audited).', body: shared.uploadLicenseRequestSchema, response: shared.licenseUploadResultSchema, status: 201, permissions: 'members of the Admin role' },
   // Folders and tasks
   'GET /api/folders': { summary: 'List task folders', query: shared.listFoldersQuerySchema, response: shared.folderListSchema, permissions: 'tasks.edit' },
   'POST /api/folders': { summary: 'Create a folder', body: shared.createFolderRequestSchema, response: shared.folderDtoSchema, status: 201, permissions: 'tasks.edit' },
@@ -292,7 +287,6 @@ const TAGS: Record<string, string> = {
   roles: 'Users',
   settings: 'Administration',
   'audit-logs': 'Administration',
-  license: 'Administration',
   admin: 'Agents',
   agents: 'Agents',
   'agent-groups': 'Agents',

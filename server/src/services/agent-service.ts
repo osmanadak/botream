@@ -71,8 +71,6 @@ export class AgentService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly wakeService: WakeService,
-    /** Refuses approving more agents than the license's runners. */
-    private readonly license?: { assertRunnerSeat(agentId: number | null, unattended: boolean | null): Promise<void> },
   ) {}
 
   private readonly approvalListeners: ((agentId: number) => void)[] = [];
@@ -169,14 +167,7 @@ export class AgentService {
 
     // Older agents do not say how they were installed: they count as robots (null).
     const unattended = handshake.unattended ?? null;
-    // A new machine that is approved at once (no approval required) takes a runner seat when it is
-    // a robot. An approved workstation reinstalled as a robot needs one too: over the license it may
-    // not connect until a seat is free (or it is installed as a workstation again).
     const approveNew = !existing && !(await this.settings.get('agents.requireApproval'));
-    if (approveNew) await this.license?.assertRunnerSeat(null, unattended);
-    if (existing?.approvalStatus === 'Approved' && existing.unattended === false && unattended !== false) {
-      await this.license?.assertRunnerSeat(existing.id, unattended);
-    }
 
     const details = {
       name: handshake.name,
@@ -246,10 +237,6 @@ export class AgentService {
   async update(id: number, input: UpdateAgentRequest, actor: AuthUser, ipAddress: string): Promise<AdminAgentDto> {
     const agent = await this.prisma.agent.findUnique({ where: { id } });
     if (!agent) throw AppError.notFound('Agent not found');
-    // Approving, or turning an approved agent on again, takes a runner seat of the license.
-    const approvedAfter = (input.approvalStatus ?? agent.approvalStatus) === 'Approved' && (input.isActive ?? agent.isActive);
-    const approvedBefore = agent.approvalStatus === 'Approved' && agent.isActive;
-    if (approvedAfter && !approvedBefore) await this.license?.assertRunnerSeat(id, agent.unattended);
     await this.prisma.agent.update({
       where: { id },
       data: {

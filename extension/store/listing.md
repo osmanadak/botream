@@ -17,7 +17,7 @@ reviewer compares them with the code.
 | Website | https://botream.com |
 | Support | info@botream.com |
 | Privacy policy | https://botream.com/privacy |
-| Pricing | Free (the extension; Botream is licensed separately) |
+| Pricing | Free (the extension and Botream itself) |
 
 ## Description: English
 

@@ -23,7 +23,7 @@ export function rolePermissions(role: RolePermissionSource): Permission[] {
 
 /**
  * A user's effective permissions: the union of their roles' permissions, in PERMISSIONS order.
- * The single place that decides what a set of roles allows (requests, DTOs, license counts).
+ * The single place that decides what a set of roles allows (requests, DTOs).
  */
 export function permissionsOf(roles: readonly RolePermissionSource[]): Permission[] {
   const granted = new Set(roles.flatMap((role) => rolePermissions(role)));
@@ -93,30 +93,5 @@ export class AccessService {
   invalidate(userId?: number): void {
     if (userId === undefined) this.cache.clear();
     else this.cache.delete(userId);
-  }
-
-  /**
-   * Ids of the active users who have the permission (through any of their roles). With
-   * `exceptAdmins`, members of the system role (Admin) are left out (they take only an
-   * Administrator license seat).
-   */
-  async activeUserIdsWith(permission: Permission, options: { exceptAdmins?: boolean } = {}): Promise<number[]> {
-    const roles = await this.prisma.role.findMany({ select: { id: true, isSystem: true, permissionsJson: true } });
-    const roleIds = roles.filter((role) => rolePermissions(role).includes(permission)).map((role) => role.id);
-    if (roleIds.length === 0) return [];
-    const users = await this.prisma.user.findMany({
-      where: {
-        isActive: true,
-        roles: { some: { roleId: { in: roleIds } } },
-        ...(options.exceptAdmins ? { NOT: { roles: { some: { role: { isSystem: true } } } } } : {}),
-      },
-      select: { id: true },
-    });
-    return users.map((user) => user.id);
-  }
-
-  /** How many active users have the permission (e.g. for licenses counted per kind of user). */
-  async countActiveUsersWith(permission: Permission, options: { exceptAdmins?: boolean } = {}): Promise<number> {
-    return (await this.activeUserIdsWith(permission, options)).length;
   }
 }

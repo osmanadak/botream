@@ -73,8 +73,8 @@ MSI dosyasını ajan makinesinde çalıştırın:
 
      | Seçenek | Davranış | Kimin için |
      |---|---|---|
-     | **Workstation** | Ajan, Windows'ta oturum açmış biri varken çalışır. Lisans koltuğu kullanmaz ve yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları (görev denemelerini) yürütür; zamanlamaları ve tetikleyicileri asla yürütmez. | Görev yazarlarının bilgisayarları |
-     | **Unattended robot** | Windows her başlangıçta otomatik olarak oturum açar ve ajan sürekli çalışır. Bir **Runner** lisans koltuğu kullanır; zamanlamaları, tetikleyicileri ve diğer kullanıcıların çalıştırmalarını yalnızca bu tür yürütür. | İş için görev çalıştıran makineler |
+     | **Workstation** | Ajan, Windows'ta oturum açmış biri varken çalışır. Yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları (görev denemelerini) yürütür; zamanlamaları ve tetikleyicileri asla yürütmez. | Görev yazarlarının bilgisayarları |
+     | **Unattended robot** | Windows her başlangıçta otomatik olarak oturum açar ve ajan sürekli çalışır. Zamanlamaları, tetikleyicileri ve diğer kullanıcıların çalıştırmalarını yalnızca bu tür yürütür. | İş için görev çalıştıran makineler |
 
    - **Install the Botream extension in Chrome and Edge:** Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. [Tarayıcı eklentisini kurun](install-extension.html).
 

@@ -426,8 +426,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             ["capabilities"] = canExplore ? [.. AgentCapabilities.Always, "explore"] : AgentCapabilities.Always,
             // Wired network cards, so the server can wake this machine with Wake-on-LAN.
             ["wake"] = WakeOnLan.LocalTargets().Select(target => new { mac = target.Mac, broadcast = target.Broadcast }).ToArray(),
-            // How this machine was installed: only unattended robots take a Runner license seat
-            // and run schedules and triggers; a workstation runs what task authors start by hand.
+            // How this machine was installed: only unattended robots run
+            // schedules and triggers; a workstation runs what task authors start by hand.
             ["unattended"] = settings.Unattended,
         };
         // The shared registration token until the server issued this agent its own secret (the

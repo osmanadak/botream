@@ -130,16 +130,6 @@ Kurulum üç adımdır: **Database**, **Administrator** ve **Done**.
 
 > **Önemli — yedekleyin.** Ayarlar ve gizli anahtarlar `C:\ProgramData\Botream\Server\server.json` dosyasındadır. Bu dosyadaki şifreleme anahtarı olmadan kasalardaki (vault) parolalar çözülemez. Dosyayı SQL veritabanıyla birlikte güvenli bir yere yedekleyin.
 
-### Lisans
-
-Botream ilk açılıştan itibaren sınırsız **30 günlük deneme** olarak çalışır. Lisans yüklemek için:
-
-1. Admin rolünün bir üyesi olarak oturum açın ve **Administration → Licenses** sayfasını açın.
-2. Orada gösterilen **sunucu anahtarını** (25 karakter, ör. `ABCDE-FGHIJ-…`) kopyalayıp lisans talebinizle birlikte gönderin. Anahtar bu sunucunun Windows kurulumuna aittir; bir lisans yalnızca verildiği sunucuda çalışır.
-3. Size gönderilen `.lic` dosyasını aynı sayfada yükleyin.
-
-Lisans veya deneme süresi bitince çalıştırmalar reddedilir; oturum açma ve düzenleme çalışmaya devam eder. Windows yeniden kurulursa ya da Botream başka bir makineye taşınırsa sunucu anahtarı değişir: yeni anahtar için lisans isteyin.
-
 ---
 
 ## 4. Agent kurulumu
@@ -179,8 +169,8 @@ MSI dosyasını agent makinesinde çalıştırın:
 
      | Seçenek | Davranış |
      |---|---|
-     | **Workstation** | Agent, biri Windows'ta oturum açmışken çalışır. Görev yazarlarının bilgisayarları için: lisans koltuğu kullanmaz ve yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları yürütür; zamanlamaları ve tetikleyicileri yürütmez. |
-     | **Unattended robot** | Windows her açılışta kendiliğinden oturum açar ve agent sürekli çalışır. İş için görev çalıştıran makineler için: bir **Runner** lisans koltuğu kullanır; zamanlamaları ve tetikleyicileri yalnızca bu tür çalıştırır. |
+     | **Workstation** | Agent, biri Windows'ta oturum açmışken çalışır. Görev yazarlarının bilgisayarları için: yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları yürütür; zamanlamaları ve tetikleyicileri yürütmez. |
+     | **Unattended robot** | Windows her açılışta kendiliğinden oturum açar ve agent sürekli çalışır. İş için görev çalıştıran makineler için: zamanlamaları ve tetikleyicileri yalnızca bu tür çalıştırır. |
 
    - **Install the Botream extension in Chrome and Edge**: Web elementlerini yakalamak için gereklidir; işaretli bırakın.
 
@@ -265,7 +255,7 @@ Aynı sürüm numarasını taşıyan bir paket (yeniden derleme) kurulu olanın 
 
 **Ayarlar → Uygulamalar** (veya Denetim Masası → Program Ekle/Kaldır) üzerinden *Botream Server* veya *Botream Agent* kaldırılır.
 
-- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Botream\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur. Lisans durumu (`HKLM\SOFTWARE\Botream\Server\License`) da korunur.
+- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Botream\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur.
 - **Agent** kaldırıldığında servis, tarayıcı eklentisi ilkesi ve kurulumun açtığı otomatik oturum açma kaldırılır. Agent ayarları (`C:\ProgramData\Botream\agent.json`) ve makinenin agent kimliği (`C:\ProgramData\Botream\identity.dat`) korunur.
 
 ---

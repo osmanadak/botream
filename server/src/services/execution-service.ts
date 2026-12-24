@@ -68,10 +68,9 @@ import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
-import { RUNNER_AGENT_WHERE } from '../licensing/license-service.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { can } from './access-service.js';
-import { agentUserOf, manualRunAgentsWhere, workstationRunRefusal, type AgentUser } from './agent-targets.js';
+import { agentUserOf, manualRunAgentsWhere, ROBOT_AGENT_WHERE, workstationRunRefusal, type AgentUser } from './agent-targets.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { GlobalValueService } from './global-value-service.js';
 import type { SettingsService } from './settings-service.js';
@@ -105,7 +104,7 @@ type RunStarter = 'unattended' | 'botCreator' | 'user';
 /** Why a workstation agent may not take a scheduled or triggered run. */
 function workstationRefusal(name: string): AppError {
   // Not a 409: schedules and triggers wait for a busy agent, but a workstation never becomes one.
-  return new AppError(422, 'WORKSTATION_AGENT', `'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`);
+  return new AppError(422, 'WORKSTATION_AGENT', `'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent`);
 }
 
 /** executions.viewAll sees every execution; everyone else only the runs they started. */
@@ -225,8 +224,6 @@ export class ExecutionService {
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
     private readonly globalValues: GlobalValueService,
-    /** Refuses runs once the license or the trial is over (every start goes through launch). */
-    private readonly license?: { assertRunsAllowed(): Promise<void> },
   ) {}
 
   private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
@@ -332,8 +329,6 @@ export class ExecutionService {
     person?: AgentUser;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
-    // Runs of every kind (Run dialog, API, debug, schedules, triggers) stop when the license is over.
-    await this.license?.assertRunsAllowed();
     const localUserId = request.local ? request.triggeredById : null;
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, isActive: true },
@@ -881,7 +876,7 @@ export class ExecutionService {
 
   /**
    * The requested agent, or the first connected, approved agent without an active execution
-   * (of the group, when one is given). Workstation agents take no Runner license seat, so they run
+   * (of the group, when one is given). Workstation agents are people's own machines, so they run
    * only what a user who edits tasks starts by hand: schedules and triggers ('unattended') and
    * other users' runs go to robot agents (and agents too old to report their mode).
    */
@@ -916,7 +911,7 @@ export class ExecutionService {
         approvalStatus: 'Approved',
         ...(agentGroupId !== null ? { groupMembers: { some: { agentGroupId } } } : {}),
         // Never someone else's workstation: robots, plus the person's own workstations.
-        ...(person && runner !== 'unattended' ? manualRunAgentsWhere(person) : RUNNER_AGENT_WHERE),
+        ...(person && runner !== 'unattended' ? manualRunAgentsWhere(person) : ROBOT_AGENT_WHERE),
       },
       orderBy: { name: 'asc' },
       select: { id: true },

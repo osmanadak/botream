@@ -28,8 +28,6 @@ Hiçbir ajan çevrimiçi değilken **Run** devre dışıdır ve iletişim kutusu
 
 > **Not:** Ajan grupları [zamanlamalar](schedules.html) ve [tetikleyiciler](triggers.html) tarafından kullanılır. **Run** iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.
 
-Deneme süresi veya lisans dolduğunda iletişim kutusu bunu belirtir ve bir yönetici **Administration → Licenses** altında yeni bir lisans yükleyene kadar **Run** devre dışı kalır.
-
 ### Girdileri doldurma {#fill-in-the-inputs}
 
 Görev girdiler bildiriyorsa (`input --name:... --type:...`), iletişim kutusu bunları türleriyle birlikte **INPUTS** altında listeler. Varsayılan değerler doldurulmuştur; varsayılanı olmayan zorunlu girdiler girilmelidir. Boolean girdiler **Yes (true)** ve **No (false)** seçeneklerini sunar.

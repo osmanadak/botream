@@ -116,7 +116,6 @@ The table summarizes the main groups. The Swagger UI describes most routes in de
 | Performance | `GET /api/performance`, `GET /api/performance/export` (Excel), business units | See performance (business unit list: also Edit tasks) |
 | AI | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analysis: Run tasks or See all runs |
 | Administration | `/api/users`, `/api/roles` (`GET /api/roles/names`: any signed-in user), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
-| License | `GET /api/license/status`; `GET /api/license`, `POST /api/license/check`, `POST /api/license` | Any signed-in user / members of the Admin role |
 | System | `GET /api/system/health` (public probe), `GET /api/system/health/details` | Public / See system health |
 
 Live updates (execution logs, agent status) are not part of the REST API: the web app receives them over Socket.io on `/monitor`.

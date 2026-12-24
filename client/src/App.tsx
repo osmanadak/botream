@@ -20,7 +20,6 @@ const SettingsPage = lazy(() => import('@/pages/admin/SettingsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
 const PerformancePage = lazy(() => import('@/pages/admin/PerformancePage'));
 const SystemHealthPage = lazy(() => import('@/pages/admin/SystemHealthPage'));
-const LicensesPage = lazy(() => import('@/pages/admin/LicensesPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
 const QueuesPage = lazy(() => import('@/pages/QueuesPage'));
@@ -213,7 +212,6 @@ export default function App() {
               }
             />
             {/* Members of the Admin role only: the page checks it (a role, not a permission). */}
-            <Route path="/admin/licenses" element={<LicensesPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

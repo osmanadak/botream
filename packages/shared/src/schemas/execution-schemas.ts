@@ -68,9 +68,8 @@ export const AGENT_STATUSES = ['Online', 'Offline', 'Busy', 'Error'] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 /**
- * How an agent was installed. robot: an unattended robot machine (takes a Runner license seat, runs
- * schedules, triggers and queues). workstation: a developer's machine (no seat; only manual runs by
- * users who edit tasks). unknown: an agent too old to say, treated as a robot.
+ * How an agent was installed. robot: an unattended robot machine (runs schedules,
+ * triggers and queues). workstation: a developer's machine (only manual runs by users who edit tasks). unknown: an agent too old to say, treated as a robot.
  */
 export const AGENT_MODES = ['robot', 'workstation', 'unknown'] as const;
 export type AgentMode = (typeof AGENT_MODES)[number];
@@ -186,7 +185,7 @@ export const agentHandshakeSchema = z.object({
   wake: z.unknown().optional(),
   /**
    * How the agent was installed: an unattended robot (true) or a workstation (false). Older agents
-   * send nothing and are treated as robots: only robots take a Runner license seat and only robots
+   * send nothing and are treated as robots: only robots
    * run schedules, triggers and queues.
    */
   unattended: z.preprocess((value) => (value === 'true' ? true : value === 'false' ? false : value), z.boolean()).optional(),

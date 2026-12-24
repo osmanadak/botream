@@ -58,7 +58,6 @@
       <ComponentRef Id="ServiceHost" />
       <ComponentRef Id="Settings" />
       <ComponentRef Id="DataFolder" />
-      <ComponentRef Id="LicenseStateKey" />
     </Feature>
 
     <!--
@@ -165,17 +164,6 @@
       <CreateFolder>
         <PermissionEx Sddl="O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LS)" />
       </CreateFolder>
-    </Component>
-
-    <!--
-      A copy of the sealed license state (trial start, last time seen) that the service account
-      (LocalService) may write; kept on uninstall so a reinstall does not restart the trial.
-    -->
-    <Component Id="LicenseStateKey" Directory="INSTALLFOLDER" Guid="5B8E2F4A-7C1D-4E9B-A3F6-2D8C0E1B4A79" Permanent="yes">
-      <RegistryKey Root="HKLM" Key="SOFTWARE\Botream\Server\License" ForceCreateOnInstall="yes">
-        <PermissionEx Sddl="O:BAG:SYD:PAI(A;CI;KA;;;SY)(A;CI;KA;;;BA)(A;CI;KA;;;LS)" />
-        <RegistryValue Name="Created" Type="string" Value="1" KeyPath="yes" />
-      </RegistryKey>
     </Component>
   </Fragment>
 

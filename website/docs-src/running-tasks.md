@@ -28,8 +28,6 @@ When no agent is online, **Run** is disabled and the dialog says *No agent is on
 
 > **Note:** Agent groups are used by [schedules](schedules.html) and [triggers](triggers.html). A run from the **Run** dialog goes to one agent or to any available agent.
 
-When the trial or the license has expired, the dialog says so and **Run** is disabled until an administrator uploads a new license under **Administration → Licenses**.
-
 ### Fill in the inputs
 
 If the task declares inputs (`input --name:... --type:...`), the dialog lists them under **INPUTS** with their type. Default values are filled in; required inputs without a default must be entered. Boolean inputs offer **Yes (true)** and **No (false)**.

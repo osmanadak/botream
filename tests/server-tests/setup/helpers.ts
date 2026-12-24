@@ -42,8 +42,7 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.trigger.deleteMany();
   await prisma.workQueue.deleteMany(); // cascades items
   await prisma.agentGroup.deleteMany(); // cascades members
-  await prisma.systemSetting.deleteMany(); // also the trial start: every test file starts a fresh trial
-  await prisma.license.deleteMany();
+  await prisma.systemSetting.deleteMany();
   await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs

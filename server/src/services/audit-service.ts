@@ -97,8 +97,6 @@ export const AUDIT_ACTIONS = {
   queueCreate: 'QUEUE_CREATE',
   queueUpdate: 'QUEUE_UPDATE',
   queueDelete: 'QUEUE_DELETE',
-  /** An administrator installed a license file (Administration → Licenses). */
-  licenseUpload: 'LICENSE_UPLOAD',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

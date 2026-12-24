@@ -6,7 +6,7 @@ import { AppError } from '../utils/errors.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import { DirectoryRejection, DirectoryUnavailable, plainUsername, type DirectoryService, type DirectoryUser } from './directory-service.js';
-import { BCRYPT_ROUNDS, toUserDto, type UserSeatGuard, type UserWithRoles } from './user-service.js';
+import { BCRYPT_ROUNDS, toUserDto, type UserWithRoles } from './user-service.js';
 import { sortedRoleNames, USER_ROLES_INCLUDE, type AccessService } from './access-service.js';
 import { LoginThrottle } from './login-throttle.js';
 
@@ -42,8 +42,6 @@ export class AuthService {
     private readonly config: AuthConfig,
     private readonly directory?: DirectoryService,
     private readonly access?: AccessService,
-    /** Refuses directory sign-ins that would need more licensed seats (new users, changed roles). */
-    private readonly license?: Pick<UserSeatGuard, 'assertUserSeats'>,
     /** Failed sign-ins per user name (on top of the per-address rate limit of the route). */
     private readonly throttle = new LoginThrottle(),
   ) {}
@@ -143,17 +141,6 @@ export class AuthService {
 
     const roles = await this.prisma.role.findMany({ where: { name: { in: account.roles } }, select: { id: true, name: true } });
     if (roles.length === 0) return fail('unknown_role', existing?.id ?? null);
-    // A new account or other roles may need a license seat (Administrators, Bot Creators).
-    const roleIds = roles.map((role) => role.id).sort((a, b) => a - b);
-    const previousRoleIds = (existing?.roles.map((link) => link.role.id) ?? []).sort((a, b) => a - b);
-    if (this.license && (!existing || roleIds.join(',') !== previousRoleIds.join(','))) {
-      try {
-        await this.license.assertUserSeats({ userId: existing?.id ?? null, isActive: true, roleIds });
-      } catch (error) {
-        if (error instanceof AppError) return fail('license_limit', existing?.id ?? null, error.message);
-        throw error;
-      }
-    }
     const email = await this.freeEmail(account, existing?.id);
     const details = { email, firstName: account.firstName, lastName: account.lastName, lastLoginAt: new Date() };
     // The roles follow the groups at every sign-in.

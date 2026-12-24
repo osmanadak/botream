@@ -62,7 +62,7 @@ Her girdi **When**, **Action**, **User** (veya *system*), **Target** (örneğin 
 | Kuyruklar | Queue create, Queue update, Queue delete |
 | Global değerler | Global value create, Global value update, Global value delete |
 | Ajanlar | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
-| Ayarlar ve lisans | Settings update, Mail test, Retention run, License upload |
+| Ayarlar | Settings update, Mail test, Retention run |
 | Performans | Business unit create / update / delete |
 | Yapay zekâ ve kendi kendini onarma | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss |
 
@@ -99,4 +99,3 @@ Sayfanın tamamı ve her durumda ne yapılması gerektiği için bkz. [Öğeleri
 | **Agents** | Ajanları onaylama, kullanımdan kaldırma ve gruplama; ajan kurma | [Ajanlar](agents.html) |
 | **Settings** | Platform genelindeki yapılandırma | [Ayarlar](settings.html) |
 | **Performance** | Yapılan iş ve kazanılan süre | [Performans ölçümü](performance.html) |
-| **Licenses** | Geçerli lisans, kullanılan koltuklar ve sunucu anahtarı | [Lisanslar](licenses.html) |

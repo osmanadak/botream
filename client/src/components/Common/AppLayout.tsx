@@ -13,7 +13,6 @@ import {
   HeartOutlined,
   IdcardOutlined,
   InboxOutlined,
-  KeyOutlined,
   DownOutlined,
   HistoryOutlined,
   MedicineBoxOutlined,
@@ -30,10 +29,8 @@ import {
 import type { Permission } from '@task1/shared';
 import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
-import { useIsAdminRole } from '@/hooks/useLicense';
 import { useServerHealth } from '@/hooks/useServerHealth';
 import { usePermissionsRefresh } from '@/hooks/useUsers';
-import { LicenseBanner } from '@/components/License/LicenseBanner';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
@@ -49,8 +46,6 @@ interface NavItem {
   icon: ReactNode;
   /** Shown when the user has any of these permissions. */
   permissions?: Permission[];
-  /** Shown only to members of the Admin role (the license). */
-  adminRole?: boolean;
 }
 
 interface NavGroup {
@@ -84,7 +79,6 @@ const NAV_GROUPS: NavGroup[] = [
       { path: '/admin/performance', label: t('Performance'), icon: <LineChartOutlined />, permissions: ['performance.view'] },
       { path: '/admin/audit', label: t('Audit log'), icon: <FileSearchOutlined />, permissions: ['audit.view'] },
       { path: '/admin/health', label: t('System health'), icon: <HeartOutlined />, permissions: ['system.view'] },
-      { path: '/admin/licenses', label: t('Licenses'), icon: <KeyOutlined />, adminRole: true },
     ],
   },
 ];
@@ -96,7 +90,6 @@ export function AppLayout() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const can = useAuthStore((state) => state.can);
-  const isAdminRole = useIsAdminRole();
   // Roles changed by an administrator show up when the user comes back to the tab.
   usePermissionsRefresh();
   // What waits for the signed-in user in the Inbox.
@@ -117,7 +110,7 @@ export function AppLayout() {
     key: group.label,
     label: collapsed ? null : group.label.toLocaleUpperCase(getLocale()),
     children: group.items
-      .filter((item) => (item.adminRole ? isAdminRole : !item.permissions || can(...item.permissions)))
+      .filter((item) => !item.permissions || can(...item.permissions))
       .map((item) => ({
         key: item.path,
         icon: item.icon,
@@ -208,7 +201,6 @@ export function AppLayout() {
             </button>
           </Dropdown>
         </Header>
-        <LicenseBanner />
         <Content className={isFullBleed ? 'overflow-hidden' : 'overflow-auto'}>
           <Suspense
             fallback={

@@ -718,26 +718,6 @@ model SystemSetting {
   @@index([category])
 }
 
-/// Uploaded license files (Administration → Licenses), kept as history. The newest one that has not
-/// expired is in force; rawJson is the signed file, verified again whenever it is read.
-model License {
-  id             Int      @id @default(autoincrement())
-  licenseId      String   @db.VarChar(36)
-  customer       String   @db.NVarChar(200)
-  issuedAt       DateTime
-  /// Last valid day (valid through the end of that day, UTC).
-  expiresAt      DateTime @db.Date
-  administrators Int
-  botCreators    Int
-  runners        Int
-  rawJson        String   @db.NVarChar(Max)
-  /// The administrator who uploaded it (users are never deleted; no foreign key).
-  uploadedById   Int?
-  uploadedAt     DateTime @default(now())
-
-  @@index([uploadedAt])
-}
-
 /// Screenshot taken when an element was captured, with the element's position in it. Commands
 /// refer to it by id (`--image:<id>`); versions keep old ids, so rows are never updated.
 model CaptureImage {
