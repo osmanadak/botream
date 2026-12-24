@@ -7,6 +7,6 @@ return [
     'smtp_user' => 'rpa@botream.com',
     'smtp_password' => '',
     'from' => 'rpa@botream.com',
-    'to' => 'hi@botream.com',
+    'to' => 'info@botream.com',
     'stats_key' => '',               // long random text; the download counts are at api.php?stats=<this>
 ];
