@@ -11,7 +11,7 @@ import {
   type CyberArkTestResult,
   type VaultDto,
   type VaultPermissionDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { VaultService } from '../services/vault-service.js';
 import { parseOrThrow } from '../utils/errors.js';

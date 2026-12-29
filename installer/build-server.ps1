@@ -64,7 +64,7 @@ try {
   # server/package.json "files" limits the copy to dist, so server/.env can never be packed.
   Invoke-Step 'Deploy the server with production dependencies' {
     if (Test-Path $deploy) { Remove-Item $deploy -Recurse -Force }
-    pnpm --filter '@task1/server' deploy --prod --legacy --ignore-scripts --config.node-linker=hoisted $deploy
+    pnpm --filter '@botream/server' deploy --prod --legacy --ignore-scripts --config.node-linker=hoisted $deploy
   }
 
   Reset-Folder $stage
@@ -113,15 +113,15 @@ try {
   }
 
   Invoke-Step 'Publish the service host' {
-    dotnet publish (Join-Path $PSScriptRoot 'Task1.ServerHost\Task1.ServerHost.csproj') -c Release -o $stage --nologo -v quiet
+    dotnet publish (Join-Path $PSScriptRoot 'Botream.ServerHost\Botream.ServerHost.csproj') -c Release -o $stage --nologo -v quiet
   }
   Get-ChildItem $stage -File -Filter '*.pdb' | Remove-Item -Force
 
   # SQL Server detection, connection tests and local instance preparation (.NET Framework, x64).
   Invoke-Step 'Build the custom actions' {
-    dotnet build (Join-Path $PSScriptRoot 'Task1.Server.Setup\Task1.Server.Setup.csproj') -c Release --nologo -v quiet
+    dotnet build (Join-Path $PSScriptRoot 'Botream.Server.Setup\Botream.Server.Setup.csproj') -c Release --nologo -v quiet
   }
-  $caDll = Join-Path $PSScriptRoot 'Task1.Server.Setup\bin\x64\Release\net472\Task1.Server.Setup.CA.dll'
+  $caDll = Join-Path $PSScriptRoot 'Botream.Server.Setup\bin\x64\Release\net472\Botream.Server.Setup.CA.dll'
 
   $msi = Join-Path $out "Botream-Server-$Version.msi"
   Invoke-Step "Build $msi" {

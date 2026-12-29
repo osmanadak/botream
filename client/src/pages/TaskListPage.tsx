@@ -18,7 +18,7 @@ import {
   SearchOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import type { DocumentationSource, FolderDto, TaskSummaryDto, TaskWorkspace } from '@task1/shared';
+import type { DocumentationSource, FolderDto, TaskSummaryDto, TaskWorkspace } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { TaskDocumentationDrawer } from '@/components/Documentation/TaskDocumentationDrawer';
 import { useDocumentationPdf } from '@/components/Documentation/useDocumentationPdf';

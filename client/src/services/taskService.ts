@@ -25,7 +25,7 @@ import {
   type TaskWorkspace,
   type UpdateFolderRequest,
   type UpdateTaskRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { getFile } from './download';
 import { httpClient } from './httpClient';
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, App, Form, Modal, Radio, TreeSelect, Upload, type UploadFile } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import type { FolderDto, ImportConflictMode, TaskImportResult } from '@task1/shared';
+import type { FolderDto, ImportConflictMode, TaskImportResult } from '@botream/shared';
 import { t } from '@/i18n';
 import { taskService } from '@/services/taskService';
 import { palette } from '@/theme/themeConfig';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandSchema, parseDsl, serializeDsl, validateCommands, withCanonicalLineNumbers, withoutDisabled } from '@task1/shared';
+import { commandSchema, parseDsl, serializeDsl, validateCommands, withCanonicalLineNumbers, withoutDisabled } from '@botream/shared';
 
 const SOURCE = [
   'log --message:one',

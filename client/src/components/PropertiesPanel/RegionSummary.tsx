@@ -1,6 +1,6 @@
 import { Button, Tooltip } from 'antd';
 import { BorderOutlined } from '@ant-design/icons';
-import { findNode, updateParams } from '@task1/shared';
+import { findNode, updateParams } from '@botream/shared';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';

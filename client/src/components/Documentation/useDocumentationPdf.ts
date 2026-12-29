@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { App } from 'antd';
-import type { DocumentationLanguage, DocumentationSource } from '@task1/shared';
+import type { DocumentationLanguage, DocumentationSource } from '@botream/shared';
 import { t } from '@/i18n';
 import { saveBlob } from '@/services/download';
 import { taskDocumentationService } from '@/services/taskDocumentationService';

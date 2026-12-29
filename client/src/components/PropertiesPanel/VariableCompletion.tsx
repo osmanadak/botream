@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { referenceTo, variableParts, type DeclaredVariable } from '@task1/shared';
+import { referenceTo, variableParts, type DeclaredVariable } from '@botream/shared';
 import { variableTypeLabel } from '@/components/Variables/values/valueModel';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

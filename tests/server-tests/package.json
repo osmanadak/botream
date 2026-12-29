@@ -1,5 +1,5 @@
 {
-  "name": "@task1/server-tests",
+  "name": "@botream/server-tests",
   "version": "0.1.0",
   "private": true,
   "description": "Integration tests for the Botream API server (runs against a dedicated SQL Server test database)",
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@task1/shared": "workspace:*",
+    "@botream/shared": "workspace:*",
     "@types/node": "^22.13.0",
     "@vitest/coverage-v8": "^5.0.2",
     "bcryptjs": "^3.0.0",

@@ -16,7 +16,7 @@ import {
   updateParams,
   validateCommands,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { parse, sequentialIds } from './helpers.js';
 
 const SOURCE = [

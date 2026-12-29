@@ -1,13 +1,15 @@
 import { create } from 'zustand';
-import type { DebugState } from '@task1/shared';
+import type { DebugState } from '@botream/shared';
 import { debugService } from '@/services/debugService';
 
-const STORAGE_KEY = 'task1.breakpoints';
+const STORAGE_KEY = 'botream.breakpoints';
+/** The key before the project was renamed: breakpoints set then are still read. */
+const OLD_STORAGE_KEY = 'task1.breakpoints';
 
 /** Breakpoints per task id, kept in this browser (they are a personal working aid, not part of the task). */
 function loadBreakpoints(): Record<string, string[]> {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY) ?? '{}');
     return typeof stored === 'object' && stored !== null ? (stored as Record<string, string[]>) : {};
   } catch {
     return {};

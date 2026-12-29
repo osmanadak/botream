@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import { Alert, Button, Empty, Input, Modal, Tag, Tooltip, Typography } from 'antd';
 import { CheckCircleFilled, CloseCircleFilled, SearchOutlined } from '@ant-design/icons';
-import { FORMULA_FUNCTIONS, validateFormula, type DeclaredVariable, type FormulaCategory, type FormulaFunction } from '@task1/shared';
+import { FORMULA_FUNCTIONS, validateFormula, type DeclaredVariable, type FormulaCategory, type FormulaFunction } from '@botream/shared';
 import { DSL_THEME } from '@/components/Editor/monaco/setupMonaco';
 import { FORMULA_LANGUAGE_ID, setFormulaVariables, setupFormulaLanguage } from '@/components/Editor/monaco/formulaLanguage';
 import { t } from '@/i18n';

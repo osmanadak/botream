@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { AuthResponse, DirectoryTestResult, PaginatedUsers, RoleDto, UserDto } from '@task1/shared';
+import type { AuthResponse, DirectoryTestResult, PaginatedUsers, RoleDto, UserDto } from '@botream/shared';
 import type { DirectoryConnection, DirectoryEntry } from '../../server/src/services/directory-service.js';
 import { escapeFilterValue, InvalidCredentialsError, parseDirectoryGroups, plainUsername, rolesFor } from '../../server/src/services/directory-service.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';

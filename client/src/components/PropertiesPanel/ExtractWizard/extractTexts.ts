@@ -1,4 +1,4 @@
-import { nextButtonSelector, type CapturedWebElement } from '@task1/shared';
+import { nextButtonSelector, type CapturedWebElement } from '@botream/shared';
 import { t } from '@/i18n';
 
 /** The usual things a column reads; any attribute name works as well. */

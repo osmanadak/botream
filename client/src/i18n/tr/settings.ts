@@ -1,6 +1,6 @@
 /**
  * Turkish texts of the system settings (Administration → Settings): the categories, labels,
- * descriptions and units of SETTING_DEFINITIONS in @task1/shared. The descriptions match the
+ * descriptions and units of SETTING_DEFINITIONS in @botream/shared. The descriptions match the
  * Turkish documentation (website/docs-src/tr/reference.json).
  */
 const tr: Record<string, string> = {

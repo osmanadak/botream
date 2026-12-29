@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { App, Button, Card, DatePicker, Empty, Form, Input, Modal, Segmented, Select, Skeleton, Space, Switch, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd';
 import { DeleteOutlined, DownloadOutlined, EditOutlined, LineChartOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
-import type { BusinessUnitDto, PerformanceGroup, PerformanceGrouping, PerformanceQuery, PerformanceRecordDto, PerformanceReport, PerformanceScope, PerformanceTotals, PerformanceValue } from '@task1/shared';
+import type { BusinessUnitDto, PerformanceGroup, PerformanceGrouping, PerformanceQuery, PerformanceRecordDto, PerformanceReport, PerformanceScope, PerformanceTotals, PerformanceValue } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import type { SavingsChartPoint } from '@/components/Performance/SavingsChart';
 import { useBusinessUnitMutations, useBusinessUnits, usePerformanceReport } from '@/hooks/usePerformance';

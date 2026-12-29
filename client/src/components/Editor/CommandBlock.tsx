@@ -32,7 +32,7 @@ import {
   type CommandSelectorHealth,
   type DslDiagnostic,
   type SelectorStatus,
-} from '@task1/shared';
+} from '@botream/shared';
 import { runSelectionNow } from '@/components/Execution/runNow';
 import { selectorStatusText, similarity } from '@/components/SelectorHealth/selectorStatus';
 import { formatRelativeTime } from '@/utils/format';

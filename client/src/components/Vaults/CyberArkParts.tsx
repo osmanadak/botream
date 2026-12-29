@@ -1,5 +1,5 @@
 import { Alert, Tag } from 'antd';
-import type { CertificateInfo, CyberArkErrorKind, CyberArkLookup, CyberArkTestResult } from '@task1/shared';
+import type { CertificateInfo, CyberArkErrorKind, CyberArkLookup, CyberArkTestResult } from '@botream/shared';
 import { t } from '@/i18n';
 import { formatDuration } from '@/utils/format';
 

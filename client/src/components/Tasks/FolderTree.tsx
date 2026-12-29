@@ -11,7 +11,7 @@ import {
   MoreOutlined,
   RightOutlined,
 } from '@ant-design/icons';
-import type { FolderDto } from '@task1/shared';
+import type { FolderDto } from '@botream/shared';
 import { useFolderMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { getLocale, t } from '@/i18n';

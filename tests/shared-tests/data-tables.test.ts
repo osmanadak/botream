@@ -15,7 +15,7 @@ import {
   withCanonicalLineNumbers,
   withFormulas,
   withVariableCommands,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const parse = (source: string) => parseDsl(source).commands;
 const problems = (source: string) => validateCommands(parse(source)).map((diagnostic) => `${diagnostic.severity}: ${diagnostic.message}`);

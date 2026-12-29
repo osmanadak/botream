@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { TASK_SYNTAX_VERSION, type Command, type FolderDto, type TaskDetailDto, type TaskSummaryDto, type TaskVersionDto } from '@task1/shared';
+import { TASK_SYNTAX_VERSION, type Command, type FolderDto, type TaskDetailDto, type TaskSummaryDto, type TaskVersionDto } from '@botream/shared';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;

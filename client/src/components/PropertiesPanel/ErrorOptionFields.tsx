@@ -1,6 +1,6 @@
 import { Form, Select, Tooltip } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { ERROR_OPTION_PARAMS, ERROR_TO_PARAM, ON_ERROR_PARAM, type CommandParams, type DeclaredVariable, type DslDiagnostic } from '@task1/shared';
+import { ERROR_OPTION_PARAMS, ERROR_TO_PARAM, ON_ERROR_PARAM, type CommandParams, type DeclaredVariable, type DslDiagnostic } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { ParamField } from './ParamField';

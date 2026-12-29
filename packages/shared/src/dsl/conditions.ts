@@ -1,7 +1,7 @@
 /**
  * Condition expressions (`if --condition`, `elseif`, `loop --type:condition`, `retry --until`) as
  * the editor's condition builder shows them: groups joined by and/or, holding conditions and
- * further groups. The agent evaluates the text (Task1.Agent.Execution/Expressions/ConditionEvaluator.cs);
+ * further groups. The agent evaluates the text (Botream.Agent.Execution/Expressions/ConditionEvaluator.cs);
  * the tokenizer and grammar here follow it exactly, so what it reads the same way:
  *
  * ```

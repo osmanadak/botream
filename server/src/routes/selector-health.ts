@@ -5,7 +5,7 @@ import {
   type CommandSelectorHealth,
   type SelectorHealthReport,
   type SelectorHealthSummary,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
 import { parseOrThrow } from '../utils/errors.js';

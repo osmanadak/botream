@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Command, HealingSuggestion } from '@task1/shared';
+import type { Command, HealingSuggestion } from '@botream/shared';
 import { create } from 'zustand';
 import { healingService } from '@/services/healingService';
 

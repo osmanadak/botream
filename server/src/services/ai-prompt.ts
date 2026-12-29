@@ -8,7 +8,7 @@ import {
   type CommandDefinition,
   type ParamDefinition,
   type ParamSpec,
-} from '@task1/shared';
+} from '@botream/shared';
 
 /** One param as the model should read it: `--name:<kind>` plus required/default/allowed values (params not marked required are optional). */
 function describeParam(param: ParamDefinition): string {
@@ -228,7 +228,7 @@ export function referenceSection(names: ReadonlySet<string>, heading = 'Referenc
   return `# ${heading} (params are optional unless marked required)\n${commandDetails(names, full)}`;
 }
 
-const RULES = `You write automation tasks for the Botream RPA platform in its line-based DSL. Answer with the DSL code only, in one \`\`\`task1 code block, with no explanation.
+const RULES = `You write automation tasks for the Botream RPA platform in its line-based DSL. Answer with the DSL code only, in one \`\`\`botream code block, with no explanation.
 
 # Syntax
 - One command per line: \`command --param:value --other:value\`. Parameter names are lowercase.
@@ -257,7 +257,7 @@ const RULES = `You write automation tasks for the Botream RPA platform in its li
 - Use only the commands of the index below, with the params of their reference. The full reference of the commands a request most likely needs comes with the request; a command without one there may still be used when it is the right one (its params are checked, and you get its reference if they are wrong). When a selector, path or value is not known, write a clear placeholder such as "TODO_SELECTOR" and add a comment line saying what to fill in.
 
 # Example
-\`\`\`task1
+\`\`\`botream
 input --name:customerName --type:string
 output --name:orderCount --type:number
 step --description:"Open the shop and search for the customer"
@@ -299,7 +299,7 @@ export function buildUserPrompt(prompt: string, currentCode: string, mode: 'appe
       reference,
       '',
       'The task already contains this code:',
-      '```task1',
+      '```botream',
       currentCode.trim(),
       '```',
       'Write only the NEW commands to add at its end (they may use the variables above; do not repeat existing commands or declarations). If new input/output declarations are needed, put them first.',
@@ -325,7 +325,7 @@ You get the commands a recorder produced while a person worked in a browser or a
 - Comments about passwords: replace the password step with the credential the task should use: declare set --name:login --type:credential --vault:"TODO_VAULT" --credential:"TODO_CREDENTIAL" once and type $login.Username$ / $login.Password$ into the fields. Do the same when $login.Username$ or $login.Password$ is already used but login is not declared.
 - NEVER change how an element is found: copy --dompath, --properties, --by, --target exactly as recorded (character by character), and keep --browser and --window variables. Use only elements that appear in the recording.
 - Keep the order of what the person did; the task must still do the same thing.
-Answer with the complete refined code in one \`\`\`task1 block, then a short list of what you changed, one line each starting with "- ".`;
+Answer with the complete refined code in one \`\`\`botream block, then a short list of what you changed, one line each starting with "- ".`;
 
 /** The system message for refining a recording: the DSL rules and command index, plus the refining rules. */
 export function buildRefineSystemPrompt(): string {
@@ -345,7 +345,7 @@ export function buildRefineUserPrompt(
     goal ? `What the recording is for: ${goal}` : null,
     existingVariables.length > 0 ? `The task already has these variables (use them, do not declare them again): ${existingVariables.join(', ')}` : null,
     'The recorded commands:',
-    '```task1',
+    '```botream',
     code.trim(),
     '```',
   ]

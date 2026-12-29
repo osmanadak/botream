@@ -15,7 +15,7 @@ import {
   wildcardCondition,
   withFallbackLocators,
   type ElementProperty,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const p = (name: string, value: string, use = true): ElementProperty => ({ name, value, use });
 

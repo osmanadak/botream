@@ -357,14 +357,14 @@ const tr: Record<string, string> = {
     'UI Automation: tarayıcının kendi pencere ve iletişim kutuları için (dosya seçme, uyarılar, adres çubuğu). Fareyi gezdirdikçe öğeler vurgulanır. Esc veya sağ tık iptal eder.',
   "The browser's own dialogs and windows (file chooser, alerts) are captured with UI Automation when clicked.":
     'Tarayıcının kendi iletişim kutuları ve pencereleri (dosya seçme, uyarılar) tıklanınca UI Automation ile yakalanır.',
-  // Operators (MATCH_OPERATOR_LABELS from @task1/shared)
+  // Operators (MATCH_OPERATOR_LABELS from @botream/shared)
   Equals: 'Eşittir',
   'Not equal to': 'Eşit değildir',
   Contains: 'İçerir',
   'Starts with': 'İle başlar',
   'Ends with': 'İle biter',
   'Wildcard (*)': 'Joker karakter (*)',
-  // Property labels and hints (propertyLabel / propertyHint from @task1/shared)
+  // Property labels and hints (propertyLabel / propertyHint from @botream/shared)
   'HTML tag': 'HTML etiketi',
   'HTML id': 'HTML kimliği',
   'HTML name': 'HTML adı',
@@ -383,7 +383,7 @@ const tr: Record<string, string> = {
   'Full position in the page; breaks when the page layout changes': 'Sayfadaki tam konum; sayfa düzeni değişince bozulur',
   'Built from the id, an attribute or the text where it can be; used before the DOM XPath':
     'Mümkünse id, bir nitelik ya da metinden oluşturulur; DOM XPath’ten önce kullanılır',
-  // Object types (elementObjectType from @task1/shared)
+  // Object types (elementObjectType from @botream/shared)
   'Text box': 'Metin kutusu',
   'Text area': 'Metin alanı',
   Button: 'Düğme',

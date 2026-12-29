@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { AgentInstallerDto } from '@task1/shared';
+import type { AgentInstallerDto } from '@botream/shared';
 import { UPDATE_SIGNING_PUBLIC_KEY, verifyUpdateSignature } from './agent-update-signature.js';
 
 const AGENT_INSTALLER = /^Botream-Agent-(\d+)\.(\d+)\.(\d+)\.msi$/i;

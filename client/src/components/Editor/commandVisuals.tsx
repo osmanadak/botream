@@ -67,7 +67,7 @@ import {
   SisternodeOutlined,
   TagsOutlined,
 } from '@ant-design/icons';
-import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
+import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@botream/shared';
 
 /** Every category in the slate gray of the logo; the icon tells commands apart. */
 const CATEGORY_COLOR = { color: '#33587c', background: '#e7eef6' };

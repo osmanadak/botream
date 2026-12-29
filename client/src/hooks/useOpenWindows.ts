@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { OpenWindow } from '@task1/shared';
+import type { OpenWindow } from '@botream/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';
 import { t } from '@/i18n';

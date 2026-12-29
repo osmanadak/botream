@@ -14,7 +14,7 @@ function memoryStorage(initial?: StoredPairing): PairingStorage & { value: Store
   };
 }
 
-/** What the agent computes (ExtensionPairings.Proof in Task1.Agent.Hosting). */
+/** What the agent computes (ExtensionPairings.Proof in Botream.Agent.Hosting). */
 function agentProof(key: string, role: string, first: string, second: string): string {
   return createHmac('sha256', Buffer.from(key, 'base64')).update(`${role}|${first}|${second}`).digest('base64');
 }

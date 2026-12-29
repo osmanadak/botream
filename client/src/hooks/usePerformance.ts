@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PerformanceQuery, SaveBusinessUnitRequest } from '@task1/shared';
+import type { PerformanceQuery, SaveBusinessUnitRequest } from '@botream/shared';
 import { performanceService } from '@/services/performanceService';
 
 const unitsKey = ['business-units'] as const;

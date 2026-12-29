@@ -9,7 +9,7 @@ import {
   withFallbackLocators,
   withScreenConditionCommands,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { analyze, codes, parse, shape } from './helpers.js';
 
 const PICTURE = '4f1d2c3b-aaaa-4bbb-8ccc-123456789abc';

@@ -28,7 +28,7 @@ import {
   type ParamDefinition,
   type ParamSpec,
   type VariableType,
-} from '@task1/shared';
+} from '@botream/shared';
 import { CommandDoc } from '@/components/CommandDocs/CommandDoc';
 import { CommandIconTile, commandLabel, iconForParams } from '@/components/Editor/commandVisuals';
 import { blockSections, canAddSection, editorActions } from '@/components/Editor/editorActions';

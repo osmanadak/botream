@@ -77,7 +77,7 @@ for (const language of LANGUAGES) {
         route.fulfill({ json: { setupRequired: true, fromThisMachine: true, preparedDatabase: { host: 'localhost', port: 1433, database: 'Botream', username: 'botream' } } }),
       );
       await page.route('**/api/setup/test-prepared-database', (route) =>
-        route.fulfill({ json: { ok: true, message: null, serverVersion: '16.0.1000.6', databaseExists: false, hasTask1Data: false, userCount: 0 } }),
+        route.fulfill({ json: { ok: true, message: null, serverVersion: '16.0.1000.6', databaseExists: false, hasBotreamData: false, userCount: 0 } }),
       );
       await page.route('**/api/setup/complete', (route) =>
         route.fulfill({ json: { agentRegistrationToken: REGISTRATION_TOKEN, encryptionKey: ENCRYPTION_KEY, configPath: 'C:\\ProgramData\\Botream\\Server\\server.json' } }),

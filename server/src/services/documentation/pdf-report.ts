@@ -9,7 +9,7 @@ import {
   type MarkdownInline,
   type MarkdownList,
   type TaskDocumentationDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { documentationLabels, formatDocumentationDate, type DocumentationLabel, type Translate } from './labels.js';
 
 /**

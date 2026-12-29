@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App, Button, Modal } from 'antd';
 import { AppstoreOutlined } from '@ant-design/icons';
-import type { TaskTemplate } from '@task1/shared';
+import type { TaskTemplate } from '@botream/shared';
 import { editorActions } from '@/components/Editor/editorActions';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';

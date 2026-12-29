@@ -4,7 +4,7 @@
   and tests, the production web build and the browser tests.
 
 .DESCRIPTION
-  Needs SQL Server reachable through server/.env, where the tests use Task1_Test and the browser tests Task1_E2E (they derive the
+  Needs SQL Server reachable through server/.env, where the tests use Botream_Test and the browser tests Botream_E2E (they derive the
   test URL from it and refuse any other database). The .NET build fails while the tray app is
   running from the same build output; stop it first.
 
@@ -44,12 +44,12 @@ try {
   Step 'Install' { pnpm install --frozen-lockfile }
   Step 'Lint' { pnpm lint }
   Step 'Typecheck' { pnpm typecheck }
-  if ($Coverage) { Step 'TypeScript tests (coverage)' { pnpm test:coverage; if ($LASTEXITCODE -eq 0) { pnpm --filter @task1/extension-tests test } } }
+  if ($Coverage) { Step 'TypeScript tests (coverage)' { pnpm test:coverage; if ($LASTEXITCODE -eq 0) { pnpm --filter @botream/extension-tests test } } }
   else { Step 'TypeScript tests' { pnpm test } }
-  Step 'Web production build' { pnpm --filter @task1/client build }
+  Step 'Web production build' { pnpm --filter @botream/client build }
   if (-not $SkipAgent) {
-    Step '.NET build' { dotnet build agent/Task1.Agent.sln --nologo -v q }
-    Step '.NET tests' { dotnet test agent/Task1.Agent.sln --no-build --nologo -v q }
+    Step '.NET build' { dotnet build agent/Botream.Agent.sln --nologo -v q }
+    Step '.NET tests' { dotnet test agent/Botream.Agent.sln --no-build --nologo -v q }
   }
   if (-not $SkipE2E) { Step 'Browser tests (Playwright)' { pnpm test:e2e } }
 }

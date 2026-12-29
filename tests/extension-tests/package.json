@@ -1,5 +1,5 @@
 {
-  "name": "@task1/extension-tests",
+  "name": "@botream/extension-tests",
   "version": "0.1.0",
   "private": true,
   "description": "Unit tests for the Botream Chrome extension (selector generation)",

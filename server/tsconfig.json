@@ -4,7 +4,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
-    "customConditions": ["@task1/source"],
+    "customConditions": ["@botream/source"],
     "noEmit": true
   },
   "include": ["src"]

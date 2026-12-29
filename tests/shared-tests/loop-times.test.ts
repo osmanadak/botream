@@ -8,7 +8,7 @@ import {
   validateCommands,
   withTimesLoopsAsRange,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const errors = (commands: Command[]) => validateCommands(commands).filter((diagnostic) => diagnostic.severity === 'error');
 const parse = (source: string) => parseDsl(source).commands;

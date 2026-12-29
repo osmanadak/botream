@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { RoleDto, UserDto } from '@task1/shared';
+import type { RoleDto, UserDto } from '@botream/shared';
 import { LoginThrottle } from '../../server/src/services/login-throttle.js';
 import { CONTENT_SECURITY_POLICY } from '../../server/src/plugins/security-headers.js';
 import { SecretBox } from '../../server/src/utils/secret-box.js';

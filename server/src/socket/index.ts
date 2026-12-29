@@ -37,7 +37,7 @@ import {
   humanTaskRequestPayloadSchema,
   triggerFirePayloadSchema,
   triggerProblemPayloadSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { ZodType } from 'zod';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentService } from '../services/agent-service.js';

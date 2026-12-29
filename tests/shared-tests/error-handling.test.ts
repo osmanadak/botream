@@ -15,7 +15,7 @@ import {
   withCanonicalLineNumbers,
   withoutSteps,
   withVariableCommands,
-} from '@task1/shared';
+} from '@botream/shared';
 import { analyze, codes, parse, sequentialIds, shape } from './helpers.js';
 
 const TASK = [

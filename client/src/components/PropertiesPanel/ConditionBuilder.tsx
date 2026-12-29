@@ -13,7 +13,7 @@ import {
   type ConditionOperator,
   type ConditionRule,
   type DeclaredVariable,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 

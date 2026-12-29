@@ -16,7 +16,7 @@ import {
   type UpdateVaultRequest,
   type VaultDto,
   type VaultPermissionDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const vaultService = {

@@ -9,7 +9,7 @@ import {
   type RefineRecordingRequest,
   type RefineRecordingResponse,
   type StartExploreRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const aiService = {

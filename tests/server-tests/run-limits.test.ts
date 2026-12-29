@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_EVENTS, AGENT_NAMESPACE, type AuditLogDto, type Command, type ExecuteTaskPayload, type ExecutionDto, type PaginatedAuditLogs, type TaskDetailDto } from '@task1/shared';
+import { AGENT_EVENTS, AGENT_NAMESPACE, type AuditLogDto, type Command, type ExecuteTaskPayload, type ExecutionDto, type PaginatedAuditLogs, type TaskDetailDto } from '@botream/shared';
 import type { MailMessage } from '../../server/src/services/mail-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 

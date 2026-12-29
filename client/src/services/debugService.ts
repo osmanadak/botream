@@ -1,4 +1,4 @@
-import { MONITOR_EVENTS, type DebugCommand } from '@task1/shared';
+import { MONITOR_EVENTS, type DebugCommand } from '@botream/shared';
 import { t } from '@/i18n';
 import { getMonitorSocket } from './monitorSocket';
 

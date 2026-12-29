@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
-import { apiErrorSchema, type ApiError } from '@task1/shared';
+import { apiErrorSchema, type ApiError } from '@botream/shared';
 import { t } from '@/i18n';
 
 /** Extracts the server's structured error, if the failure came from the API. */

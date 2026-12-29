@@ -1,5 +1,5 @@
 import { Input, InputNumber, Select } from 'antd';
-import type { JsonScalar } from '@task1/shared';
+import type { JsonScalar } from '@botream/shared';
 import { t } from '@/i18n';
 import { SCALAR_KINDS, type ScalarKind } from './valueModel';
 

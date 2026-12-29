@@ -9,7 +9,7 @@ import {
   type DeclaredVariable,
   type OpenWindow,
   type VariableType,
-} from '@task1/shared';
+} from '@botream/shared';
 import { editorActions, newId } from '@/components/Editor/editorActions';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { t } from '@/i18n';

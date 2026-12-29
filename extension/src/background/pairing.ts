@@ -2,7 +2,7 @@
  * Pairing with the Botream Agent (see AgentAuthMessage in protocol.ts). The agent's port is open to
  * every Windows session of the machine; once paired, the extension talks only to a program that
  * proves it knows the key the agent issued, so pages and recordings never reach another program
- * listening there. Mirrors ExtensionPairings in the agent (Task1.Agent.Hosting).
+ * listening there. Mirrors ExtensionPairings in the agent (Botream.Agent.Hosting).
  */
 import type { AgentAuthMessage, ExtensionToAgent } from '../shared/protocol';
 

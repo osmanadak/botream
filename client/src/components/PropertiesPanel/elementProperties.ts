@@ -7,7 +7,7 @@ import {
   type CommandParams,
   type ElementKind,
   type ElementProperty,
-} from '@task1/shared';
+} from '@botream/shared';
 
 /** Params that change together with the properties table: the table and the locator built from it. */
 export type ParamPatch = Record<string, string | undefined>;

@@ -11,7 +11,7 @@ import {
   propertyLabel,
   type CommandParams,
   type ElementProperty,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { CaptureScreenshot } from './CaptureScreenshot';
@@ -41,7 +41,7 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
   const nothingChecked = properties.length > 0 && !properties.some((property) => property.use);
   const onlyExclusions = properties.some((property) => property.use) && properties.every((property) => !property.use || operatorOf(property) === 'notequal');
   const objectType = elementObjectType(elementKind, properties);
-  // Property labels, hints and object types come in English from @task1/shared.
+  // Property labels, hints and object types come in English from @botream/shared.
   const label = (name: string) => t(propertyLabel(elementKind, name));
 
   const update = (next: ElementProperty[]) => onChange(propertiesPatch(kind, next));

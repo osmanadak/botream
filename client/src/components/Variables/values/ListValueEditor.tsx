@@ -1,6 +1,6 @@
 import { Button, Tooltip } from 'antd';
 import { ArrowUpOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { formatListLiteral, parseListLiteral, type JsonScalar } from '@task1/shared';
+import { formatListLiteral, parseListLiteral, type JsonScalar } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { KindSelect, ScalarInput } from './ScalarInput';

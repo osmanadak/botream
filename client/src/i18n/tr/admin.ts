@@ -243,7 +243,7 @@ const tr: Record<string, string> = {
   '1 user has this role; remove it from them first': '1 kullanıcıda bu rol var; önce rolü ondan kaldırın',
   '{count} users have this role; remove it from them first': '{count} kullanıcıda bu rol var; önce rolü onlardan kaldırın',
 
-  // Permission groups, names and descriptions (PERMISSION_GROUPS in @task1/shared)
+  // Permission groups, names and descriptions (PERMISSION_GROUPS in @botream/shared)
   Credentials: 'Kimlik bilgileri',
   'Runs and automation': 'Çalıştırmalar ve otomasyon',
   'Edit tasks': 'Görevleri düzenleme',

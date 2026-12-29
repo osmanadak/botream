@@ -9,7 +9,7 @@ import {
   type ExecutionLogDto,
   type ListExecutionsQuery,
   type StartExecutionRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { executionService } from '@/services/executionService';
 import { getMonitorSocket } from '@/services/monitorSocket';
 import { toApiError } from '@/utils/apiError';

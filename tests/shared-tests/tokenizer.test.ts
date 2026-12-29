@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenizeLine } from '@task1/shared';
+import { tokenizeLine } from '@botream/shared';
 
 function tokens(text: string) {
   const { line, diagnostics } = tokenizeLine(text, 1);

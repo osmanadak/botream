@@ -16,7 +16,7 @@ import {
   type ExecutionDto,
   type TaskDetailDto,
   type VaultDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { accountsUrl } from '../../server/src/services/cyberark-client.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData } from './setup/helpers.js';
 

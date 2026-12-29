@@ -30,7 +30,7 @@ import {
   type RecordedStep,
   type RecordedWindow,
   type TreeLocation,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';

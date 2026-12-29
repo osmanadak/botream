@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseKeySequence } from '@task1/shared';
+import { parseKeySequence } from '@botream/shared';
 import { analyze, codes } from './helpers.js';
 
 describe('parseKeySequence', () => {

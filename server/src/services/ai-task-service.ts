@@ -1,4 +1,4 @@
-import { inventedElements, parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
+import { inventedElements, parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@botream/shared';
 import type { AuthUser } from '../utils/jwt.js';
 import {
   buildRefineSystemPrompt,
@@ -81,7 +81,7 @@ export class AiTaskService {
         { role: 'assistant', content: first.content },
         {
           role: 'user',
-          content: `${missingReference(code, commands)}The code has these problems:\n${problems.slice(0, MAX_PROBLEMS_SENT).join('\n')}\nReturn the complete corrected code only, in one \`\`\`task1 block.`,
+          content: `${missingReference(code, commands)}The code has these problems:\n${problems.slice(0, MAX_PROBLEMS_SENT).join('\n')}\nReturn the complete corrected code only, in one \`\`\`botream block.`,
         },
       ];
       const second = await call(repair);
@@ -142,7 +142,7 @@ export class AiTaskService {
         { role: 'assistant', content: first.content },
         {
           role: 'user',
-          content: `${missingReference(code, commands)}The code has these problems:\n${problems.slice(0, MAX_PROBLEMS_SENT).join('\n')}\nCopy every --dompath, --properties, --by and --target exactly from the recording. Return the complete corrected code in one \`\`\`task1 block, then the list of changes.`,
+          content: `${missingReference(code, commands)}The code has these problems:\n${problems.slice(0, MAX_PROBLEMS_SENT).join('\n')}\nCopy every --dompath, --properties, --by and --target exactly from the recording. Return the complete corrected code in one \`\`\`botream block, then the list of changes.`,
         },
       ]);
       usage = addUsage(usage, second.usage);

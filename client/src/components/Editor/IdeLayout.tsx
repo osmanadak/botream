@@ -13,7 +13,7 @@ import {
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { App, Button, ConfigProvider, Segmented, Spin } from 'antd';
 import { AppstoreOutlined, CodeOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
-import { findNode, isWithin, type Command, type TreeLocation } from '@task1/shared';
+import { findNode, isWithin, type Command, type TreeLocation } from '@botream/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { PropertiesPanel } from '@/components/PropertiesPanel/PropertiesPanel';

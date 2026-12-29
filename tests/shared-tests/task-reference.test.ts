@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTaskReference, taskPath, taskReferenceFor } from '@task1/shared';
+import { resolveTaskReference, taskPath, taskReferenceFor } from '@botream/shared';
 
 const folders = [
   { id: 1, name: 'Finance', parentFolderId: null },

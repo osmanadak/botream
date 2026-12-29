@@ -1,4 +1,4 @@
-import { healthResponseSchema, type HealthResponse } from '@task1/shared';
+import { healthResponseSchema, type HealthResponse } from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const systemService = {

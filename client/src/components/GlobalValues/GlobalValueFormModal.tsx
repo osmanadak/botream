@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { App, Form, Input, Modal, Select } from 'antd';
-import { GLOBAL_VALUE_TYPES, humanizeIdentifier, type GlobalValueDto, type GlobalValueType } from '@task1/shared';
+import { GLOBAL_VALUE_TYPES, humanizeIdentifier, type GlobalValueDto, type GlobalValueType } from '@botream/shared';
 import { TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useGlobalValueMutations } from '@/hooks/useGlobalValues';
 import { getErrorMessage } from '@/utils/apiError';

@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Botream.Agent.Core\Botream.Agent.Core.csproj" />
+    <ProjectReference Include="..\Botream.Agent.Hosting\Botream.Agent.Hosting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Spelled out: WPF compiles XAML in a temporary project with another name, so the
+         MSBuildProjectName rule in Directory.Build.props would give it a different assembly. -->
+    <AssemblyName>Botream.Agent.UI</AssemblyName>
+    <RootNamespace>Botream.Agent.UI</RootNamespace>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>..\..\Botream.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Botream.Agent.Execution.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\logo-mark.png" LogicalName="Botream.Agent.UI.logo-mark.png" />
+  </ItemGroup>
+
+</Project>
+

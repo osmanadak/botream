@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { PERMISSIONS, type HumanTaskDto, type RoleDto, type UserDto } from '@task1/shared';
+import { PERMISSIONS, type HumanTaskDto, type RoleDto, type UserDto } from '@botream/shared';
 import { permissionsOf } from '../../server/src/services/access-service.js';
 import { bearer, createTestApp, login, refresh, resetData, setUserRoles } from './setup/helpers.js';
 

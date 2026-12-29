@@ -1,6 +1,6 @@
 import { App, Alert, Button, Form, Input, Skeleton, Tooltip } from 'antd';
 import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { ERROR_TO_PARAM, ON_ERROR_PARAM, referenceTo, resolveTaskReference, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { ERROR_TO_PARAM, ON_ERROR_PARAM, referenceTo, resolveTaskReference, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@botream/shared';
 import { useFolders, useTaskInterface, useTaskList } from '@/hooks/useTasks';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';

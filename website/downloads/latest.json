@@ -3,13 +3,13 @@
   "server": {
     "fileName": "Botream-Server-1.0.1.msi",
     "version": "1.0.1",
-    "sizeBytes": 333438358,
-    "sha256": "ea4469871fb8f91e95ce7dde4a663897859a1bed28c7bae59fb0a35f0adc78a6"
+    "sizeBytes": 333446460,
+    "sha256": "74a3cd07b10312dd7d77591b4fbe380cd8d587b801067eed3e52f1443eb28423"
   },
   "agent": {
     "fileName": "Botream-Agent-1.0.1.msi",
     "version": "1.0.1",
-    "sizeBytes": 234099224,
-    "sha256": "e375012c5b511641451d9ba8384875a44c15f338e7cebcd440e121197bf12ab6"
+    "sizeBytes": 234095128,
+    "sha256": "d53b2349687b685e425876d0ac4d83091a2b798b9c80e1ff777edd05e9970763"
   }
 }

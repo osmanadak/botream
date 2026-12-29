@@ -16,7 +16,7 @@ import {
   type ParamDefinition,
   type VariableType,
   type WebTechnology,
-} from '@task1/shared';
+} from '@botream/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { variableTypeFits } from '@/components/Variables/values/valueModel';

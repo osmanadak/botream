@@ -27,8 +27,8 @@
     <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\assets\dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\assets\banner.bmp" />
 
-    <Icon Id="Task1.ico" SourceFile="$(var.StageDir)\Botream.ServerHost.exe" />
-    <Property Id="ARPPRODUCTICON" Value="Task1.ico" />
+    <Icon Id="Botream.ico" SourceFile="$(var.StageDir)\Botream.ServerHost.exe" />
+    <Property Id="ARPPRODUCTICON" Value="Botream.ico" />
     <SetProperty Id="ARPURLINFOABOUT" Value="http://localhost:[PORT]/" After="CostFinalize" Sequence="execute" />
 
     <!-- The port the server listens on; an upgrade keeps the one chosen before. -->
@@ -61,7 +61,7 @@
     </Feature>
 
     <!--
-      Where the SQL Server database is (installer/Task1.Server.Setup). Silent:
+      Where the SQL Server database is (installer/Botream.Server.Setup). Silent:
         SQLMODE=local  [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Botream] [SQLUSER=... SQLPASSWORD=...]
         SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Botream] SQLUSER=... SQLPASSWORD=... [SQLTRUSTCERT=0]
         SQLMODE=later  (default) the browser setup asks

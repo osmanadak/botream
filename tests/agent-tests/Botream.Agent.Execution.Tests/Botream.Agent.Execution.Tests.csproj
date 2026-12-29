@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Formula cases shared with the TypeScript tests. -->
+    <None Include="..\..\shared-tests\fixtures\formula-cases.json" Link="Fixtures\formula-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\agent\src\Botream.Agent.Execution\Botream.Agent.Execution.csproj" />
+    <ProjectReference Include="..\..\..\agent\src\Botream.Agent.Hosting\Botream.Agent.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\agent\src\Botream.Agent\Botream.Agent.csproj" />
+    <ProjectReference Include="..\..\..\agent\src\Botream.Agent.UI\Botream.Agent.UI.csproj" />
+  </ItemGroup>
+
+</Project>

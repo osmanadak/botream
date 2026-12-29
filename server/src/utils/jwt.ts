@@ -1,9 +1,9 @@
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import type { Permission } from '@task1/shared';
+import type { Permission } from '@botream/shared';
 
-const ISSUER = 'task1';
-const AUDIENCE = 'task1-api';
+const ISSUER = 'botream';
+const AUDIENCE = 'botream-api';
 const ALGORITHM = 'HS256';
 
 /** Who an access token was issued to. Roles and permissions are not in the token: they are read live. */

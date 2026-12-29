@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Empty, Input, Tooltip } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { findNode, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
+import { findNode, referenceTo, type Command, type DeclaredVariable } from '@botream/shared';
 import { useTaskVariables } from '@/hooks/useGlobalValues';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';

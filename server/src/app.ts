@@ -11,7 +11,7 @@ import { prismaPlugin } from './plugins/prisma.js';
 import { agentRoutes } from './routes/agents.js';
 import { auditRoutes } from './routes/audit.js';
 import { authRoutes } from './routes/auth.js';
-import type { SetupStatus } from '@task1/shared';
+import type { SetupStatus } from '@botream/shared';
 import { resolveWebRoot, webAppPlugin } from './plugins/web-app.js';
 import { isFromThisMachine } from './setup/setup-app.js';
 import { aiRoutes } from './routes/ai.js';

@@ -9,7 +9,7 @@ import {
   type PaginatedUsers,
   type RoleDto,
   type UserDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { UserService } from '../services/user-service.js';
 import { parseOrThrow } from '../utils/errors.js';

@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { ADMIN_ROLE_NAME, DEFAULT_ROLES } from '@task1/shared';
+import { ADMIN_ROLE_NAME, DEFAULT_ROLES } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 
 const BCRYPT_ROUNDS = 12;

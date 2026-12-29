@@ -15,7 +15,7 @@ import {
   type HumanTaskDto,
   type PaginatedAuditLogs,
   type TaskDetailDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { TEST_AGENT_TOKEN, TEST_PASSWORD, bearer, createTestApp, login, resetData, setUserRoles, sleep } from './setup/helpers.js';
 import bcrypt from 'bcryptjs';
 

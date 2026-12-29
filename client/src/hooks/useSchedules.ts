@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateScheduleRequest, UpdateScheduleRequest } from '@task1/shared';
+import type { CreateScheduleRequest, UpdateScheduleRequest } from '@botream/shared';
 import { scheduleService } from '@/services/scheduleService';
 
 const schedulesKey = ['schedules'] as const;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Input, InputNumber, Select, Space, Tooltip } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
-import { isVariableReference, NUMBER_LITERAL, type CommandParams } from '@task1/shared';
+import { isVariableReference, NUMBER_LITERAL, type CommandParams } from '@botream/shared';
 import { t } from '@/i18n';
 import type { ParamPatch } from './elementProperties';
 

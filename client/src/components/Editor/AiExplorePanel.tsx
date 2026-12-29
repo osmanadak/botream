@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Input, Progress, Select, Tag } from 'antd';
 import { CompassOutlined, ExclamationCircleOutlined, LoadingOutlined, LoginOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import type { ExploreAnswer, ExploreLogEntry, ExploreSessionDto } from '@task1/shared';
+import type { ExploreAnswer, ExploreLogEntry, ExploreSessionDto } from '@botream/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { t } from '@/i18n';
 import { aiService } from '@/services/aiService';

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Spin } from 'antd';
-import type { SetupStatus } from '@task1/shared';
+import type { SetupStatus } from '@botream/shared';
 import { AppLayout } from '@/components/Common/AppLayout';
 import { RequireAuth } from '@/components/Common/RequireAuth';
 import LoginPage from '@/pages/LoginPage';

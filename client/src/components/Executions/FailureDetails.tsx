@@ -1,6 +1,6 @@
 import { Alert, Button, Collapse, Image, Spin, Tag, Tooltip } from 'antd';
 import { BulbOutlined, PictureOutlined } from '@ant-design/icons';
-import { isCommandName, type ExecutionDto, type FailureAnalysis } from '@task1/shared';
+import { isCommandName, type ExecutionDto, type FailureAnalysis } from '@botream/shared';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { VariablesTree } from '@/components/Execution/VariablesTree';
 import { useAnalyzeFailure, useExecutionFailure } from '@/hooks/useExecutions';

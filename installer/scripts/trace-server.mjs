@@ -27,7 +27,7 @@ for (const folder of [join(source, 'dist', 'prisma', 'migrations'), join(source,
   }
 }
 if (!existsSync(join(source, 'dist', 'assets', 'fonts', 'Roboto-Regular.ttf'))) {
-  console.error('dist/assets/fonts is missing: build the server first (pnpm --filter @task1/server build)');
+  console.error('dist/assets/fonts is missing: build the server first (pnpm --filter @botream/server build)');
   process.exit(1);
 }
 

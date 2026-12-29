@@ -10,7 +10,7 @@ import {
   type ExecuteTaskPayload,
   type ScheduleDto,
   type TaskDetailDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { AuditService } from '../../server/src/services/audit-service.js';
 import type { ExecutionService } from '../../server/src/services/execution-service.js';
 import { ScheduleService } from '../../server/src/services/schedule-service.js';

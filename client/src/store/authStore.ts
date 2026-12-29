@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AuthResponse, Permission, UserDto } from '@task1/shared';
+import type { AuthResponse, Permission, UserDto } from '@botream/shared';
 
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 

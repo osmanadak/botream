@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canRunFrom, parseDsl, runFrom, withoutDisabled, withoutSteps, type Command } from '@task1/shared';
+import { canRunFrom, parseDsl, runFrom, withoutDisabled, withoutSteps, type Command } from '@botream/shared';
 
 let next = 0;
 const parse = (source: string): Command[] => parseDsl(source, { createId: () => `n${++next}` }).commands;

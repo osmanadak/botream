@@ -1,4 +1,4 @@
-import { scheduleDtoSchema, scheduleListSchema, type CreateScheduleRequest, type ScheduleDto, type UpdateScheduleRequest } from '@task1/shared';
+import { scheduleDtoSchema, scheduleListSchema, type CreateScheduleRequest, type ScheduleDto, type UpdateScheduleRequest } from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const scheduleService = {

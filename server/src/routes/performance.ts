@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { performanceQuerySchema, saveBusinessUnitRequestSchema, type BusinessUnitDto, type PerformanceReport } from '@task1/shared';
+import { performanceQuerySchema, saveBusinessUnitRequestSchema, type BusinessUnitDto, type PerformanceReport } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import { can } from '../services/access-service.js';
 import type { PerformanceService } from '../services/performance-service.js';

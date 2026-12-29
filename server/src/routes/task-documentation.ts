@@ -7,7 +7,7 @@ import {
   updateTaskDocumentationRequestSchema,
   type ImproveDocumentationResponse,
   type TaskDocumentationDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { TaskDocumentationService } from '../services/task-documentation-service.js';
 import { parseOrThrow } from '../utils/errors.js';

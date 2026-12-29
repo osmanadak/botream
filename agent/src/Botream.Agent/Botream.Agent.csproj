@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <ApplicationIcon>..\..\Botream.ico</ApplicationIcon>
+    <UserSecretsId>dotnet-Botream.Agent-45927965-3cff-419f-b8c7-699884ef8b70</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same versions as the tray app: both are installed into one folder. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Botream.Agent.Core\Botream.Agent.Core.csproj" />
+    <ProjectReference Include="..\Botream.Agent.Execution\Botream.Agent.Execution.csproj" />
+    <ProjectReference Include="..\Botream.Agent.Hosting\Botream.Agent.Hosting.csproj" />
+  </ItemGroup>
+</Project>
+

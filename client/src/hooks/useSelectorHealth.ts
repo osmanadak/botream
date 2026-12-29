@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ELEMENT_COMMAND_TYPES, type Command, type CommandSelectorHealth, type TaskWorkspace } from '@task1/shared';
+import { ELEMENT_COMMAND_TYPES, type Command, type CommandSelectorHealth, type TaskWorkspace } from '@botream/shared';
 import { selectorHealthService } from '@/services/selectorHealthService';
 
 const selectorHealthKeys = {

@@ -11,7 +11,7 @@ export default defineConfig({
     lib: {
       entry: resolve(import.meta.dirname, 'src/content/index.ts'),
       formats: ['iife'],
-      name: 'Task1Picker',
+      name: 'BotreamPicker',
       fileName: () => 'content.js',
     },
   },

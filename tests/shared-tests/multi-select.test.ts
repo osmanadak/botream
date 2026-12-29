@@ -7,7 +7,7 @@ import {
   serializeDsl,
   topLevelSelection,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { parse } from './helpers.js';
 
 const SOURCE = [

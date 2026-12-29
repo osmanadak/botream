@@ -38,7 +38,7 @@ export const databaseCheckSchema = z.object({
   serverVersion: z.string().nullable(),
   databaseExists: z.boolean(),
   /** The database already holds Botream tables (reinstall or move). */
-  hasTask1Data: z.boolean(),
+  hasBotreamData: z.boolean(),
   userCount: z.number().int(),
 });
 export type DatabaseCheck = z.infer<typeof databaseCheckSchema>;

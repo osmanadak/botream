@@ -8,7 +8,7 @@ import {
   type ExploreSessionDto,
   type GenerateTaskResponse,
   type RefineRecordingResponse,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AiExploreService } from '../services/ai-explore-service.js';
 import type { AiTaskService } from '../services/ai-task-service.js';

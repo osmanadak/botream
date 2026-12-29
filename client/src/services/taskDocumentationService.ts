@@ -7,7 +7,7 @@ import {
   type ImproveDocumentationResponse,
   type TaskDocumentationDto,
   type UpdateTaskDocumentationRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { getFile } from './download';
 import { httpClient } from './httpClient';
 

@@ -2,7 +2,7 @@ import fp from 'fastify-plugin';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { z, type ZodType } from 'zod';
-import * as shared from '@task1/shared';
+import * as shared from '@botream/shared';
 
 /**
  * OpenAPI documentation generated from the shared Zod schemas. Request validation stays in the

@@ -25,10 +25,10 @@ import {
   type ClauseName,
   type CommandName,
   type ParamDefinition,
-} from '@task1/shared';
+} from '@botream/shared';
 
-export const DSL_LANGUAGE_ID = 'task1-dsl';
-export const DSL_THEME = 'task1-light';
+export const DSL_LANGUAGE_ID = 'botream-dsl';
+export const DSL_THEME = 'botream-light';
 
 type MonarchRule = monaco.languages.IMonarchLanguageRule;
 
@@ -354,7 +354,7 @@ function keySuggestions(position: monaco.Position, linePrefix: string): monaco.l
 /** F2 opens the variable list at the cursor (replaces Monaco's default rename, which has no meaning here). */
 export function registerVariableHotkey(editor: monaco.editor.IStandaloneCodeEditor): void {
   editor.addAction({
-    id: 'task1.insertVariable',
+    id: 'botream.insertVariable',
     label: t('Insert variable'),
     keybindings: [monaco.KeyCode.F2],
     run: (target) => {

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { listAuditLogsQuerySchema, type AuditFacets, type PaginatedAuditLogs } from '@task1/shared';
+import { listAuditLogsQuerySchema, type AuditFacets, type PaginatedAuditLogs } from '@botream/shared';
 import type { AuditService } from '../services/audit-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 

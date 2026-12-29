@@ -1,6 +1,6 @@
 import { createSocket } from 'node:dgram';
 import type { FastifyBaseLogger } from 'fastify';
-import { AGENT_EVENTS, wakeTargetsOf, type WakeTarget } from '@task1/shared';
+import { AGENT_EVENTS, wakeTargetsOf, type WakeTarget } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 

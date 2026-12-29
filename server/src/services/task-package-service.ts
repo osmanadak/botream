@@ -16,7 +16,7 @@ import {
   type PackageTask,
   type ReferenceFolder,
   type TaskImportResult,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
@@ -54,7 +54,7 @@ function calledNames(commands: readonly Command[]): string[] {
 }
 
 /**
- * Export and import of tasks as task packages (ZIP of DSL text, see @task1/shared task-package).
+ * Export and import of tasks as task packages (ZIP of DSL text, see @botream/shared task-package).
  * Imported tasks land in the importing user's local workspace, pulled and never pushed: they
  * are checked and pushed like any new task.
  */

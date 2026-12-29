@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createScheduleRequestSchema, updateScheduleRequestSchema, type ScheduleDto, type ScheduleStatusDto } from '@task1/shared';
+import { createScheduleRequestSchema, updateScheduleRequestSchema, type ScheduleDto, type ScheduleStatusDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { ScheduleService } from '../services/schedule-service.js';
 import { parseOrThrow } from '../utils/errors.js';

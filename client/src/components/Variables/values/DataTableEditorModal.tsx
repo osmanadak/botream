@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Input, Modal, Popover, Space, Table, Tooltip, type TableColumnsType } from 'antd';
 import { DeleteOutlined, InsertRowBelowOutlined, InsertRowRightOutlined, SnippetsOutlined } from '@ant-design/icons';
-import { formatDataTableLiteral, parseDataTableLiteral, type JsonScalar } from '@task1/shared';
+import { formatDataTableLiteral, parseDataTableLiteral, type JsonScalar } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { KindSelect, ScalarInput } from './ScalarInput';

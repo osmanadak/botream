@@ -26,7 +26,7 @@ import {
   ThunderboltOutlined,
   TranslationOutlined,
 } from '@ant-design/icons';
-import type { Permission } from '@task1/shared';
+import type { Permission } from '@botream/shared';
 import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
 import { useServerHealth } from '@/hooks/useServerHealth';

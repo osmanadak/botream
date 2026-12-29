@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnection, PreparedDatabase } from '@task1/shared';
-import type { completeSetupRequestSchema } from '@task1/shared';
+import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnection, PreparedDatabase } from '@botream/shared';
+import type { completeSetupRequestSchema } from '@botream/shared';
 import type { z } from 'zod';
 import { readServerConfig, writeServerConfig } from '../config/server-config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -48,17 +48,17 @@ export class SetupService {
       return await withClient(buildDatabaseUrl(connection, 'master'), async (master) => {
         const { version } = await one<{ version: string }>(master.$queryRawUnsafe("SELECT CAST(SERVERPROPERTY('ProductVersion') AS NVARCHAR(128)) AS version"));
         const { id } = await one<{ id: number | null }>(master.$queryRawUnsafe('SELECT DB_ID(@P1) AS id', connection.database));
-        if (id === null) return { ok: true, message: null, serverVersion: version, databaseExists: false, hasTask1Data: false, userCount: 0 };
+        if (id === null) return { ok: true, message: null, serverVersion: version, databaseExists: false, hasBotreamData: false, userCount: 0 };
         return withClient(buildDatabaseUrl(connection), async (database) => {
           const { hasUsers } = await one<{ hasUsers: number }>(
             database.$queryRawUnsafe("SELECT CASE WHEN OBJECT_ID(N'[dbo].[User]', N'U') IS NULL THEN 0 ELSE 1 END AS hasUsers"),
           );
           const userCount = hasUsers ? (await one<{ count: number }>(database.$queryRawUnsafe('SELECT COUNT(*) AS count FROM [dbo].[User]'))).count : 0;
-          return { ok: true, message: null, serverVersion: version, databaseExists: true, hasTask1Data: hasUsers === 1, userCount };
+          return { ok: true, message: null, serverVersion: version, databaseExists: true, hasBotreamData: hasUsers === 1, userCount };
         });
       });
     } catch (error) {
-      return { ok: false, message: connectionError(error), serverVersion: null, databaseExists: false, hasTask1Data: false, userCount: 0 };
+      return { ok: false, message: connectionError(error), serverVersion: null, databaseExists: false, hasBotreamData: false, userCount: 0 };
     }
   }
 

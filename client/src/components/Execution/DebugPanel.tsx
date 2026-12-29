@@ -11,7 +11,7 @@ import {
   StopOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { findNode, isCommandName, type DebugAction, type DebugState, type ExecutionLogDto } from '@task1/shared';
+import { findNode, isCommandName, type DebugAction, type DebugState, type ExecutionLogDto } from '@botream/shared';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
 import { debugService } from '@/services/debugService';
 import { useDebugStore } from '@/store/debugStore';

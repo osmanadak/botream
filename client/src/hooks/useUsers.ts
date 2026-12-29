@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateUserRequest, ListUsersQuery, UpdateUserRequest } from '@task1/shared';
+import type { CreateUserRequest, ListUsersQuery, UpdateUserRequest } from '@botream/shared';
 import { authService } from '@/services/authService';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/store/authStore';

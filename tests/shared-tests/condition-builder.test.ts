@@ -7,7 +7,7 @@ import {
   type ConditionGroup,
   type ConditionOperator,
   type ConditionRule,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const rule = (left: string, operator: ConditionOperator, right = ''): ConditionRule => ({ kind: 'rule', left, operator, right });
 

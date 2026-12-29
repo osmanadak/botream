@@ -24,7 +24,7 @@ function signatureOf(fileName: string, content: Buffer, key: KeyObject = buildKe
 }
 
 beforeAll(async () => {
-  webRoot = mkdtempSync(join(tmpdir(), 'task1-web-'));
+  webRoot = mkdtempSync(join(tmpdir(), 'botream-web-'));
   mkdirSync(join(webRoot, 'assets'));
   writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>Botream</title><div id="root"></div>');
   writeFileSync(join(webRoot, 'assets', 'app-3f2a.js'), 'console.log("app")');

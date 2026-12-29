@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRecording, inventedElements, orderRecordedSteps, parseDsl, recordingToCommands, serializeDsl, validateCommands, type RecordedStep, type RecordedWebStep } from '@task1/shared';
+import { describeRecording, inventedElements, orderRecordedSteps, parseDsl, recordingToCommands, serializeDsl, validateCommands, type RecordedStep, type RecordedWebStep } from '@botream/shared';
 
 const element = (selector: string, properties?: { name: string; value: string; use: boolean }[]): NonNullable<RecordedWebStep['element']> => ({
   selector,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Input, Modal, Radio, Segmented, Spin } from 'antd';
 import { LoadingOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { serializeDsl, type GenerateTaskResponse } from '@task1/shared';
+import { serializeDsl, type GenerateTaskResponse } from '@botream/shared';
 import { t } from '@/i18n';
 import { aiService } from '@/services/aiService';
 import { useEditorStore } from '@/store/editorStore';

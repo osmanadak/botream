@@ -1,9 +1,9 @@
-import { FORMULA_FUNCTIONS, referenceTo, type DeclaredVariable } from '@task1/shared';
+import { FORMULA_FUNCTIONS, referenceTo, type DeclaredVariable } from '@botream/shared';
 import { t } from '@/i18n';
 import * as monaco from './monacoCore';
 import { FORMULA_STRING_RULES, FORMULA_TOKEN_RULES, setupMonaco } from './setupMonaco';
 
-export const FORMULA_LANGUAGE_ID = 'task1-formula';
+export const FORMULA_LANGUAGE_ID = 'botream-formula';
 
 let registered = false;
 /** The variables the open formula builder offers after `$` (set by the builder). */

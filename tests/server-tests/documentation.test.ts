@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { parseDsl, type Command, type ImproveDocumentationResponse, type TaskDetailDto, type TaskDocumentationDto } from '@task1/shared';
+import { parseDsl, type Command, type ImproveDocumentationResponse, type TaskDetailDto, type TaskDocumentationDto } from '@botream/shared';
 import { splitAnswer } from '../../server/src/services/task-documentation-service.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 import { pdfObjects, pdfText, squeeze } from './setup/pdf-text.js';

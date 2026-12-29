@@ -14,7 +14,7 @@ import {
   type SelectorHealthSummary,
   type SelectorStatus,
   type TaskWorkspace,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { MailService } from './mail-service.js';
 import type { SettingsService } from './settings-service.js';

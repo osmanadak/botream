@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Input } from 'antd';
 import { CodeOutlined, TableOutlined } from '@ant-design/icons';
-import { parseExtractColumns, type CommandParams } from '@task1/shared';
+import { parseExtractColumns, type CommandParams } from '@botream/shared';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';

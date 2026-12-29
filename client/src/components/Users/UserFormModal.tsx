@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { App, Form, Input, Modal, Select, Switch, Tag } from 'antd';
-import type { UserDto } from '@task1/shared';
+import type { UserDto } from '@botream/shared';
 import { roleStyle } from '@/components/Users/RoleBadge';
 import { useRoles, useUserMutations } from '@/hooks/useUsers';
 import { palette } from '@/theme/themeConfig';

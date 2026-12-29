@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Load @task1/shared from TypeScript source, like the server's dev mode.
-const conditions = ['@task1/source', 'module', 'node', 'development|production'];
+// Load @botream/shared from TypeScript source, like the server's dev mode.
+const conditions = ['@botream/source', 'module', 'node', 'development|production'];
 
 /** Absolute, forward-slash path of the code under test (it lives outside this package). */
 const SOURCE = fileURLToPath(new URL('../../server/src', import.meta.url)).replaceAll('\\', '/');

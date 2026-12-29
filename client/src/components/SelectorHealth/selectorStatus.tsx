@@ -1,5 +1,5 @@
 import { Tag, Tooltip } from 'antd';
-import type { SelectorStatus } from '@task1/shared';
+import type { SelectorStatus } from '@botream/shared';
 import { t } from '@/i18n';
 
 const STATUS: Record<SelectorStatus, { color: string; label: string; hint: string }> = {

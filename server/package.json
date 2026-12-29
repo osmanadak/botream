@@ -1,5 +1,5 @@
 {
-  "name": "@task1/server",
+  "name": "@botream/server",
   "version": "1.0.1",
   "private": true,
   "description": "Botream API server (Fastify)",
@@ -8,7 +8,7 @@
     "dist"
   ],
   "scripts": {
-    "dev": "tsx watch --conditions=@task1/source src/index.ts",
+    "dev": "tsx watch --conditions=@botream/source src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json && node -e \"const fs=require('fs');fs.cpSync('src/prisma/migrations','dist/prisma/migrations',{recursive:true});fs.cpSync('src/assets','dist/assets',{recursive:true})\"",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -29,7 +29,7 @@
     "@fastify/swagger-ui": "^6.1.1",
     "@prisma/adapter-mssql": "^7.10.0",
     "@prisma/client": "^7.10.0",
-    "@task1/shared": "workspace:*",
+    "@botream/shared": "workspace:*",
     "bcryptjs": "^3.0.0",
     "cron-parser": "^5.10.1",
     "dotenv": "^16.4.0",

@@ -1,5 +1,5 @@
 {
-  "name": "@task1/extension",
+  "name": "@botream/extension",
   "version": "0.2.11",
   "private": true,
   "description": "Botream Chrome extension for web element capture (Manifest V3). Load dist/ as an unpacked extension.",

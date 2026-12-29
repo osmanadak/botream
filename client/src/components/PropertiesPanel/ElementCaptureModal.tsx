@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'antd';
 import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
-import { isBrowserUiElement, type CaptureKind, type CaptureWindow, type CapturedDesktopElement, type CapturedRegion, type CapturedWebElement, type DesktopTechnology, type WebCaptureElement, type WebTechnology } from '@task1/shared';
+import { isBrowserUiElement, type CaptureKind, type CaptureWindow, type CapturedDesktopElement, type CapturedRegion, type CapturedWebElement, type DesktopTechnology, type WebCaptureElement, type WebTechnology } from '@botream/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';
 import { technologyLabel, webTechnologyLabel } from './captureTechnology';

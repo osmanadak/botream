@@ -10,7 +10,7 @@ import type {
   TaskWorkspace,
   UpdateFolderRequest,
   UpdateTaskRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { folderService, taskService } from '@/services/taskService';
 
 export const taskKeys = {

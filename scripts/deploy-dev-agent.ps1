@@ -7,7 +7,7 @@
   The development agent is a plain copy of the tray app (default: %LOCALAPPDATA%\Programs\Task1Agent,
   started at sign-in from HKCU\...\Run). It does not update itself like MSI installs do, so after
   agent changes run this script. Steps:
-    1. dotnet publish Task1.Agent.UI (Botream.Agent.UI.exe) into a staging folder (nothing is touched if the build fails)
+    1. dotnet publish Botream.Agent.UI (Botream.Agent.UI.exe) into a staging folder (nothing is touched if the build fails)
     2. stop when a task is running (the agent holds Global\Task1.Agent.Busy), unless -Force
     3. stop the running tray app of that folder, keep the old files in <Target>.previous
     4. mirror the new build into the folder and start it
@@ -39,7 +39,7 @@ $exeName = 'Botream.Agent.UI.exe'
 $legacyExeName = 'Task1.Agent.UI.exe'
 $Target = [IO.Path]::GetFullPath($Target)
 $previous = "$Target.previous"
-$staging = Join-Path ([IO.Path]::GetTempPath()) 'task1-agent-deploy'
+$staging = Join-Path ([IO.Path]::GetTempPath()) 'botream-agent-deploy'
 
 # /MIR deletes what the new build does not contain, so only ever mirror into an agent folder.
 function Assert-AgentFolder([string]$Path) {
@@ -92,7 +92,7 @@ if ($Rollback) {
 
 Write-Host "Building the agent ($Configuration)..." -ForegroundColor Cyan
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
-dotnet publish (Join-Path $root 'agent\src\Task1.Agent.UI') -c $Configuration -o $staging --nologo -v q
+dotnet publish (Join-Path $root 'agent\src\Botream.Agent.UI') -c $Configuration -o $staging --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw "The build failed (exit code $LASTEXITCODE); the running agent was not touched." }
 
 if ((Test-TaskRunning) -and -not $Force) {

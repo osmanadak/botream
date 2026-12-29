@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, DatePicker, Input, Select, Table, Tooltip, type TableProps } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
-import type { AuditLogDto } from '@task1/shared';
+import type { AuditLogDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useAuditFacets, useAuditLogs } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';

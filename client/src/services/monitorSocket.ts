@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { MONITOR_NAMESPACE } from '@task1/shared';
+import { MONITOR_NAMESPACE } from '@botream/shared';
 import { useAuthStore } from '@/store/authStore';
 import { refreshSession } from './httpClient';
 

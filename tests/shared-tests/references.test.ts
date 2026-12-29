@@ -17,7 +17,7 @@ import {
   upgradeReferences,
   validateCommands,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const parse = (source: string): Command[] => {
   let next = 0;

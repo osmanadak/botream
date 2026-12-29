@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { parseDsl, reconcileIds, serializeDsl, type Command, type TaskDetailDto, type TaskWorkspace } from '@task1/shared';
+import { parseDsl, reconcileIds, serializeDsl, type Command, type TaskDetailDto, type TaskWorkspace } from '@botream/shared';
 import { ancestorsOf } from '@/components/Editor/blockRows';
 
 export type EditorMode = 'blocks' | 'code';

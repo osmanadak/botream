@@ -9,7 +9,7 @@ import {
   type TaskDocumentationDto,
   type UpdateTaskDocumentationRequest,
   type improveDocumentationRequestSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';

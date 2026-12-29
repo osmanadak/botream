@@ -9,7 +9,6 @@ export default tseslint.config(
       '**/dist/**',
       // The static website and documentation (browser scripts, generated pages).
       'website/**',
-      'website-en/**',
       '**/node_modules/**',
       '**/coverage/**',
       '**/generated/**',

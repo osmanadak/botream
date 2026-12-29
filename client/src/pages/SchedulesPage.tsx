@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, Dropdown, Empty, Switch, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { CaretRightFilled, ClockCircleOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
-import type { ScheduleDto } from '@task1/shared';
+import type { ScheduleDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { ScheduleFormModal } from '@/components/Schedules/ScheduleFormModal';
 import { useScheduleMutations, useSchedulerStatus, useSchedules } from '@/hooks/useSchedules';

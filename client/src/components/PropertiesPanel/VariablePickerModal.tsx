@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AutoComplete, Button, Checkbox, Empty, Input, InputNumber, Modal, Radio, type InputRef } from 'antd';
 import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
-import { referenceTo, variableParts, type DeclaredVariable, type VariableShape, type VariableType } from '@task1/shared';
+import { referenceTo, variableParts, type DeclaredVariable, type VariableShape, type VariableType } from '@botream/shared';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { variableTypeFits, variableTypeLabel } from '@/components/Variables/values/valueModel';
 import { getLocale, t } from '@/i18n';

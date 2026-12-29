@@ -10,7 +10,7 @@ import {
   type CommandClause,
   type TaskTemplate,
   type TaskTemplateCategory,
-} from '@task1/shared';
+} from '@botream/shared';
 import { ClauseIconTile, CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

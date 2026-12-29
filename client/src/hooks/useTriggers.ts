@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateTriggerRequest, UpdateTriggerRequest } from '@task1/shared';
+import type { CreateTriggerRequest, UpdateTriggerRequest } from '@botream/shared';
 import { triggerService } from '@/services/triggerService';
 
 const triggersKey = ['triggers'] as const;

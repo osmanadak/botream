@@ -16,7 +16,7 @@ import {
   type TriggerWithToken,
   type VaultDto,
   type WorkQueueDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { urlForLog } from '../../server/src/app.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 

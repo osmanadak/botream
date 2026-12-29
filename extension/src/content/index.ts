@@ -43,7 +43,7 @@ function describe(element: Element): string {
 }
 
 class Picker {
-  private readonly host = document.createElement('task1-picker');
+  private readonly host = document.createElement('botream-picker');
   private readonly box: HTMLDivElement;
   private readonly label: HTMLDivElement;
   /** "Cancel the capture?", asked after Esc. */
@@ -244,7 +244,7 @@ const DOUBLE_CLICK_MS = 500;
  * here, in the editor, on the desktop, or the time is up.
  */
 class Recorder {
-  private readonly host = document.createElement('task1-recorder');
+  private readonly host = document.createElement('botream-recorder');
   private readonly hover: HTMLDivElement;
   private readonly hoverLabel: HTMLDivElement;
   private readonly flash: HTMLDivElement;
@@ -686,11 +686,11 @@ interface AgentPickerHost {
   stop?: () => void;
   /**
    * `explore`: the agent's AI exploration drives the page itself and only asks for elements as
-   * the recorder captures them (`__task1Capture`); no picker is shown.
+   * the recorder captures them (`__botreamCapture`); no picker is shown.
    */
   mode?: 'pick' | 'explore';
 }
-const agentHost = (globalThis as { __task1PickerHost?: AgentPickerHost }).__task1PickerHost;
+const agentHost = (globalThis as { __botreamPickerHost?: AgentPickerHost }).__botreamPickerHost;
 
 function send(message: PickerToBackground): void {
   if (agentHost) agentHost.send(message);
@@ -712,7 +712,7 @@ const isEditor = () => document.querySelector(EDITOR_MARKER) !== null;
 
 if (agentHost?.mode === 'explore') {
   // The element as a recorded step has it, plus the --dompath its properties give (recordingToCommands does the same).
-  (globalThis as { __task1Capture?: (element: Element) => CapturedElement & { dompath: string } }).__task1Capture = (element) => {
+  (globalThis as { __botreamCapture?: (element: Element) => CapturedElement & { dompath: string } }).__botreamCapture = (element) => {
     const captured = capture(element);
     return { ...captured, dompath: webPropertiesToXPath(captured.properties ?? []) ?? captured.selector };
   };

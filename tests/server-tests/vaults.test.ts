@@ -11,7 +11,7 @@ import {
   type RoleDto,
   type TaskDetailDto,
   type VaultDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { SecretBox } from '../../server/src/utils/secret-box.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData } from './setup/helpers.js';
 

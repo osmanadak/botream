@@ -28,7 +28,7 @@ import {
   type UpdateAgentAccessRequest,
   type UpdateAgentRequest,
   type UpdateRoleRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 /** Administration API: settings, audit log, roles, agents, agent groups and system health. */

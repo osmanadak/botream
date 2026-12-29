@@ -6,7 +6,7 @@ import {
   cyberArkSettingsInputSchema,
   testCyberArkConnectionRequestSchema,
   updateCredentialRequestSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 
 describe('CyberArk lookups', () => {
   it('needs the safe and the object, or a query', () => {

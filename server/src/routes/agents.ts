@@ -13,7 +13,7 @@ import {
   type AgentInstallerInfoDto,
   type AgentRegistrationTokenDto,
   type AgentUpdateInfoDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import { isAdmin } from '../services/access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';

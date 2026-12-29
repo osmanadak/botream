@@ -1,5 +1,5 @@
 import { monitorEventLoopDelay, type IntervalHistogram } from 'node:perf_hooks';
-import type { ComponentHealth, HealthState, SystemHealth } from '@task1/shared';
+import type { ComponentHealth, HealthState, SystemHealth } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import type { Scheduler } from './scheduler.js';

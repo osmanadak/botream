@@ -10,7 +10,7 @@ import {
   type ClauseName,
   type CommandCategory,
   type CommandName,
-} from '@task1/shared';
+} from '@botream/shared';
 import { ClauseIconTile, CommandIconTile, commandLabel, EXTRACT_DATA_ICON } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
 import { addExtractData } from '@/components/PropertiesPanel/ExtractWizard/extractWizardStore';

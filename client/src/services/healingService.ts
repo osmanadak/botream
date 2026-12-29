@@ -1,4 +1,4 @@
-import { healingSuggestionSchema, type HealingSuggestion } from '@task1/shared';
+import { healingSuggestionSchema, type HealingSuggestion } from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const healingService = {

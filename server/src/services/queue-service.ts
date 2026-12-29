@@ -11,7 +11,7 @@ import {
   type WorkItemDto,
   type WorkItemStatus,
   type WorkQueueDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';

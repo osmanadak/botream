@@ -20,7 +20,7 @@ import {
   withCanonicalLineNumbers,
   type CapturedExtractElement,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { sequentialIds, shape } from './helpers.js';
 
 const parse = (source: string): Command[] => parseDsl(source, { createId: sequentialIds() }).commands;

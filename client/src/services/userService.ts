@@ -9,7 +9,7 @@ import {
   type RoleDto,
   type UpdateUserRequest,
   type UserDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const userService = {

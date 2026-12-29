@@ -1,6 +1,6 @@
 import { Button, Input } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { formatDictionaryLiteral, parseDictionaryLiteral, type JsonScalar } from '@task1/shared';
+import { formatDictionaryLiteral, parseDictionaryLiteral, type JsonScalar } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { KindSelect, ScalarInput } from './ScalarInput';

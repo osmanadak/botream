@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDsl, reconcileIds, serializeDsl, type Command } from '@task1/shared';
+import { parseDsl, reconcileIds, serializeDsl, type Command } from '@botream/shared';
 
 /** Parses DSL text (fresh ids each time, like the code editor does on every edit). */
 function parse(text: string): Command[] {

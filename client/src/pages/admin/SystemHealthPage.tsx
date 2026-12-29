@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Card, Progress, Skeleton, Tooltip } from 'antd';
 import { ClusterOutlined, DatabaseOutlined, DesktopOutlined, ReloadOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import type { ComponentHealth, HealthState } from '@task1/shared';
+import type { ComponentHealth, HealthState } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useSystemHealth } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';

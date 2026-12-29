@@ -10,7 +10,7 @@ import {
   type ExecutionDto,
   type PerformanceReport,
   type TaskDetailDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 let app: FastifyInstance;

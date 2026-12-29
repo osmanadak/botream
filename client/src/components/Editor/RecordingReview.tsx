@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Spin } from 'antd';
 import { LoadingOutlined, RobotOutlined } from '@ant-design/icons';
-import { collectVariables, serializeDsl, type Command, type RefineRecordingResponse } from '@task1/shared';
+import { collectVariables, serializeDsl, type Command, type RefineRecordingResponse } from '@botream/shared';
 import { t } from '@/i18n';
 import { aiService } from '@/services/aiService';
 import { useEditorStore } from '@/store/editorStore';

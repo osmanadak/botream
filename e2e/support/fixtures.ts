@@ -48,7 +48,7 @@ export async function tokenFor(username: string, password = PASSWORD): Promise<s
 
 /** Runs one of the database tasks of db-task.ts (changes the UI cannot make). */
 export function dbTask(name: 'delete-task', taskId: number): void {
-  execFileSync('npx', ['tsx', '--conditions=@task1/source', '../e2e/support/db-task.ts', name, String(taskId)], { cwd: SERVER_DIR, stdio: 'inherit', shell: true });
+  execFileSync('npx', ['tsx', '--conditions=@botream/source', '../e2e/support/db-task.ts', name, String(taskId)], { cwd: SERVER_DIR, stdio: 'inherit', shell: true });
 }
 
 /** A page already signed in as the admin. */

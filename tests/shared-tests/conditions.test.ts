@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serializeDsl, summarizeCommand } from '@task1/shared';
+import { serializeDsl, summarizeCommand } from '@botream/shared';
 import { analyze, codes, parse, shape } from './helpers.js';
 
 describe('if / elseif condition types', () => {

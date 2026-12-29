@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { App, Button, Dropdown, Result, Space, Spin, Tooltip } from 'antd';
 import { CloudDownloadOutlined, CloudUploadOutlined, DownOutlined, LaptopOutlined } from '@ant-design/icons';
-import { findNode, validateCommands, type TaskDetailDto, type TaskWorkspace } from '@task1/shared';
+import { findNode, validateCommands, type TaskDetailDto, type TaskWorkspace } from '@botream/shared';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { CompareVersionsModal, type CompareSide } from '@/components/Editor/CompareVersionsModal';
 import { EditorToolbar } from '@/components/Editor/EditorToolbar';

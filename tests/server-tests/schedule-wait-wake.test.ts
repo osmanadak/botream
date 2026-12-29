@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { FastifyInstance } from 'fastify';
 import pino from 'pino';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_EVENTS, AGENT_NAMESPACE, wakeTargetsOf, type AdminAgentDto, type AgentWakePayload, type ScheduleDto, type TaskDetailDto } from '@task1/shared';
+import { AGENT_EVENTS, AGENT_NAMESPACE, wakeTargetsOf, type AdminAgentDto, type AgentWakePayload, type ScheduleDto, type TaskDetailDto } from '@botream/shared';
 import type { AuditService } from '../../server/src/services/audit-service.js';
 import type { ExecutionService } from '../../server/src/services/execution-service.js';
 import { formatMinutes, ScheduleService } from '../../server/src/services/schedule-service.js';

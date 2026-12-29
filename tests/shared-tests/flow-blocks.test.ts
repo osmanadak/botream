@@ -13,7 +13,7 @@ import {
   withCanonicalLineNumbers,
   withSwitchAsIf,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const SWITCH = [
   'switch --value:$status$ --ignorecase:true',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Form, Input } from 'antd';
-import type { LoginRequest } from '@task1/shared';
+import type { LoginRequest } from '@botream/shared';
 import { BrandMark } from '@/components/Common/BrandMark';
 import { LanguageSelect } from '@/components/Common/LanguageSelect';
 import { t } from '@/i18n';

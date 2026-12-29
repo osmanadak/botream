@@ -14,7 +14,7 @@ import type {
   UserDto,
   VaultDto,
   WorkQueueDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 /**

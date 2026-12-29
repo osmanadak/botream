@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App, Divider, Form, Input, InputNumber, Modal, Segmented, Select, Switch, TreeSelect } from 'antd';
 import { AppstoreOutlined, FileOutlined, FolderOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { MAX_RUN_MINUTES, parseDsl, type FolderDto, type HealingPolicy, type TaskSummaryDto, type TaskTemplate } from '@task1/shared';
+import { MAX_RUN_MINUTES, parseDsl, type FolderDto, type HealingPolicy, type TaskSummaryDto, type TaskTemplate } from '@botream/shared';
 import { newId } from '@/components/Editor/editorActions';
 import { TemplateGallery } from '@/components/Templates/TemplateGallery';
 import { templateTaskDefaults } from '@/components/Templates/templateTexts';

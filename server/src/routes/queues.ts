@@ -9,7 +9,7 @@ import {
   type PaginatedWorkItems,
   type WorkItemDto,
   type WorkQueueDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { QueueService } from '../services/queue-service.js';
 import { parseOrThrow } from '../utils/errors.js';

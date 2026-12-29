@@ -17,7 +17,7 @@ import {
   type TaskSummaryDto,
   type TaskVersionDto,
   type TaskVersionSummaryDto,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { TaskPackageService } from '../services/task-package-service.js';
 import type { TaskService } from '../services/task-service.js';

@@ -1,4 +1,4 @@
-import { authResponseSchema, userDtoSchema, type AuthResponse, type LoginRequest, type UserDto } from '@task1/shared';
+import { authResponseSchema, userDtoSchema, type AuthResponse, type LoginRequest, type UserDto } from '@botream/shared';
 import { useAuthStore } from '@/store/authStore';
 import { httpClient, refreshSession } from './httpClient';
 

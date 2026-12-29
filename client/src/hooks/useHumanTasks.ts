@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MONITOR_EVENTS, type CompleteHumanTaskRequest } from '@task1/shared';
+import { MONITOR_EVENTS, type CompleteHumanTaskRequest } from '@botream/shared';
 import { humanTaskService } from '@/services/humanTaskService';
 import { getMonitorSocket } from '@/services/monitorSocket';
 

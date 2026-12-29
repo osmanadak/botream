@@ -12,7 +12,7 @@ import {
   type DeclaredVariable,
   type FormulaResult,
   type FormulaValue,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 
 /** Sample values of `$System$` for previews (the agent fills in the real ones when the task runs). */

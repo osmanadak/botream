@@ -10,7 +10,7 @@ import {
   SyncOutlined,
   UnlockOutlined,
 } from '@ant-design/icons';
-import type { TaskDetailDto, TaskSummaryDto } from '@task1/shared';
+import type { TaskDetailDto, TaskSummaryDto } from '@botream/shared';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { useAuthStore } from '@/store/authStore';
 import { t } from '@/i18n';

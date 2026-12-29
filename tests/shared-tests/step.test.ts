@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDsl, serializeDsl, summarizeCommand, validateCommands, withCanonicalLineNumbers, withoutSteps } from '@task1/shared';
+import { parseDsl, serializeDsl, summarizeCommand, validateCommands, withCanonicalLineNumbers, withoutSteps } from '@botream/shared';
 
 const SOURCE = [
   'step --description:"Log in"',

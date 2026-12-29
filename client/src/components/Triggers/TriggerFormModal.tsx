@@ -2,7 +2,7 @@ import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { App, Form, Input, InputNumber, Modal, Radio, Select, Switch, Tag } from 'antd';
 import type { DefaultOptionType } from 'antd/es/select';
 import { ApiOutlined, FolderOpenOutlined, MailOutlined, OrderedListOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { AGENT_TRIGGER_TYPES, parseHotkey, QUEUE_TRIGGER_MAX_RUNS, TRIGGER_INPUT, type TriggerDto, type TriggerType, type TriggerWithToken } from '@task1/shared';
+import { AGENT_TRIGGER_TYPES, parseHotkey, QUEUE_TRIGGER_MAX_RUNS, TRIGGER_INPUT, type TriggerDto, type TriggerType, type TriggerWithToken } from '@botream/shared';
 import { useAgentGroups } from '@/hooks/useAdmin';
 import { useAgents } from '@/hooks/useExecutions';
 import { useQueues } from '@/hooks/useQueues';

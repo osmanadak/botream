@@ -1,13 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Browser tests of the web UI against an isolated stack: the API on the Task1_E2E database
+ * Browser tests of the web UI against an isolated stack: the API on the Botream_E2E database
  * (port 3200) and a Vite dev server proxying to it (port 5175). The installed Chrome is used,
  * so no browser download is needed.
  */
-// Its own database: the server tests reset Task1_Test, which would sign these tests out midway.
+// Its own database: the server tests reset Botream_Test, which would sign these tests out midway.
 // Every process started from here (servers, seed, db tasks, workers) inherits it.
-process.env.TEST_DATABASE_NAME = 'Task1_E2E';
+process.env.TEST_DATABASE_NAME = 'Botream_E2E';
 
 const API_PORT = 3200;
 const WEB_PORT = 5175;
@@ -31,7 +31,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npx tsx --conditions=@task1/source ../e2e/support/start-api.ts',
+      command: 'npx tsx --conditions=@botream/source ../e2e/support/start-api.ts',
       cwd: '../server',
       url: `http://localhost:${API_PORT}/api/system/health`,
       env: { E2E_API_PORT: String(API_PORT), E2E_WEB_PORT: String(WEB_PORT) },

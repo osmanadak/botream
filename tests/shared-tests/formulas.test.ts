@@ -19,7 +19,7 @@ import {
   withFormulas,
   type Command,
   type FormulaValue,
-} from '@task1/shared';
+} from '@botream/shared';
 import { analyze, parse, readFixture, shape } from './helpers.js';
 
 interface FormulaCase {

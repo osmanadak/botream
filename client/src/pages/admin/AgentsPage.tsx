@@ -14,7 +14,7 @@ import {
   StopOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@task1/shared';
+import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@botream/shared';
 import { AgentModeTag } from '@/components/Common/AgentModeTag';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutations, useAgentOwners } from '@/hooks/useAdmin';

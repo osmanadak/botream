@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Collapse, Table, Tag, type TableProps } from 'antd';
-import type { TaskDocumentationDto, TechnicalSummary } from '@task1/shared';
+import type { TaskDocumentationDto, TechnicalSummary } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { formatDateTime } from '@/utils/format';

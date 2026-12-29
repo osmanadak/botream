@@ -12,7 +12,7 @@ import {
   withCanonicalLineNumbers,
   withMailLoopsAsRead,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const MAIL_LOOP = [
   'loop --type:mail --server:imap.gmail.com --vault:Mail --credential:"Robot mailbox" --folder:Invoices --unread:true --from:bills@ --hasattachments:true --max:20 --markread:true --variable:msg --index:i --measure:true',

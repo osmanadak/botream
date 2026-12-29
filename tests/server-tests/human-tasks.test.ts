@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_NAMESPACE, HUMAN_TASK_EVENTS, type HumanTaskDto, type PaginatedAuditLogs, type TaskDetailDto } from '@task1/shared';
+import { AGENT_NAMESPACE, HUMAN_TASK_EVENTS, type HumanTaskDto, type PaginatedAuditLogs, type TaskDetailDto } from '@botream/shared';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 let app: FastifyInstance;

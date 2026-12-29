@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { App, Button, Drawer, Input, Modal, Segmented, Space, Table, Tag, Tooltip, Typography, type TableProps } from 'antd';
 import { DeleteOutlined, PlusOutlined, RedoOutlined } from '@ant-design/icons';
-import { WORK_ITEM_STATUSES, type AddWorkItem, type WorkItemDto, type WorkItemSlaState, type WorkItemStatus, type WorkQueueDto } from '@task1/shared';
+import { WORK_ITEM_STATUSES, type AddWorkItem, type WorkItemDto, type WorkItemSlaState, type WorkItemStatus, type WorkQueueDto } from '@botream/shared';
 import { useQueueMutations, useWorkItems } from '@/hooks/useQueues';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';

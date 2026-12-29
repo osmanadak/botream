@@ -7,7 +7,7 @@ import {
   type DatabaseCheck,
   type DatabaseConnectionInput,
   type SetupStatus,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const setupService = {

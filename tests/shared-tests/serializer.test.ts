@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serializeDsl, serializeValue, withCanonicalLineNumbers, type Command } from '@task1/shared';
+import { serializeDsl, serializeValue, withCanonicalLineNumbers, type Command } from '@botream/shared';
 import { analyze, parse, readFixture, shape } from './helpers.js';
 
 const CANONICAL = [

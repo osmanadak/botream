@@ -6,12 +6,12 @@ import { taskFromDsl } from '../support/editor';
 import { api, expect, test, tokenFor } from '../support/fixtures';
 
 /**
- * One real run end to end: the headless .NET agent (agent/src/Task1.Agent, built in Debug)
+ * One real run end to end: the headless .NET agent (agent/src/Botream.Agent, built in Debug)
  * connects to the browser-test API, and a task using a formula, switch, continue on error and the
  * task error handler runs on it; the run and its log are checked in the web app.
- * Skipped when the agent has not been built (dotnet build agent/Task1.Agent.sln).
+ * Skipped when the agent has not been built (dotnet build agent/Botream.Agent.sln).
  */
-const AGENT_EXE = path.join(process.cwd(), 'agent', 'src', 'Task1.Agent', 'bin', 'Debug', 'net8.0-windows10.0.19041.0', 'Botream.Agent.exe');
+const AGENT_EXE = path.join(process.cwd(), 'agent', 'src', 'Botream.Agent', 'bin', 'Debug', 'net8.0-windows10.0.19041.0', 'Botream.Agent.exe');
 const AGENT_NAME = 'E2E-Real-Agent';
 
 function registrationToken(): string {
@@ -28,7 +28,7 @@ function protectToken(token: string): string {
   return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { env: { ...process.env, E2E_AGENT_TOKEN: token }, encoding: 'utf8' }).trim();
 }
 
-test.skip(process.platform !== 'win32' || !existsSync(AGENT_EXE), 'The agent is not built (dotnet build agent/Task1.Agent.sln)');
+test.skip(process.platform !== 'win32' || !existsSync(AGENT_EXE), 'The agent is not built (dotnet build agent/Botream.Agent.sln)');
 
 test('a real agent runs a task with a formula, switch, continue on error and the error handler', async ({ adminPage: page }) => {
   test.setTimeout(150_000);

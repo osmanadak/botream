@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Result } from 'antd';
-import type { Permission } from '@task1/shared';
+import type { Permission } from '@botream/shared';
 import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Input, Select, Table, Tooltip, type TableProps } from 'antd';
 import { ClockCircleOutlined, NotificationOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
-import { EXECUTION_STATUSES, type ExecutionDto } from '@task1/shared';
+import { EXECUTION_STATUSES, type ExecutionDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { EXECUTION_STATUS_VIEW, ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';

@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin';
 import type { FastifyError } from 'fastify';
-import type { ApiError } from '@task1/shared';
+import type { ApiError } from '@botream/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import { isPagePath } from './web-app.js';

@@ -3,8 +3,8 @@
   Builds the Botream Agent installer: installer\out\Botream-Agent-<version>.msi
 
 .DESCRIPTION
-  1. Publishes the service (Task1.Agent) and the tray app (Task1.Agent.UI) self-contained into one folder.
-  2. Builds the installer's custom actions (Task1.Agent.Setup, .NET Framework, x64).
+  1. Publishes the service (Botream.Agent) and the tray app (Botream.Agent.UI) self-contained into one folder.
+  2. Builds the installer's custom actions (Botream.Agent.Setup, .NET Framework, x64).
   3. Packs everything into an MSI with WiX 5.
   4. Signs it (Botream-Agent-<version>.msi.sig) with the update signing key: installed agents
      update only to packages signed with it (tools\Botream.UpdateSigner).
@@ -81,16 +81,16 @@ Invoke-Step 'Build the browser extension' {
 }
 # Same folder for both: the service starts Botream.Agent.UI.exe from next to itself.
 Invoke-Step 'Publish the tray app' {
-  dotnet publish (Join-Path $root 'agent\src\Task1.Agent.UI') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet
+  dotnet publish (Join-Path $root 'agent\src\Botream.Agent.UI') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet
 }
 Invoke-Step 'Publish the service' {
-  dotnet publish (Join-Path $root 'agent\src\Task1.Agent') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet
+  dotnet publish (Join-Path $root 'agent\src\Botream.Agent') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet
 }
 Get-ChildItem $stage -File | Where-Object { $_.Extension -eq '.pdb' -or $_.Name -like 'appsettings.Development.json' } | Remove-Item -Force
 
-$caProject = Join-Path $PSScriptRoot 'Task1.Agent.Setup\Task1.Agent.Setup.csproj'
+$caProject = Join-Path $PSScriptRoot 'Botream.Agent.Setup\Botream.Agent.Setup.csproj'
 Invoke-Step 'Build the custom actions' { dotnet build $caProject -c Release --nologo -v quiet }
-$caDll = Join-Path $PSScriptRoot 'Task1.Agent.Setup\bin\x64\Release\net472\Task1.Agent.Setup.CA.dll'
+$caDll = Join-Path $PSScriptRoot 'Botream.Agent.Setup\bin\x64\Release\net472\Botream.Agent.Setup.CA.dll'
 
 $msi = Join-Path $out "Botream-Agent-$Version.msi"
 Invoke-Step "Build $msi" {

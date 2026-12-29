@@ -12,14 +12,14 @@ Botream is a web-based Robotic Process Automation platform. You build automation
 ```
 
 - The **server** owns users, tasks, versions, vaults, schedules and execution history, and dispatches runs to agents.
-- The **agent** receives tasks as JSON commands; it never parses DSL text. The DSL parser lives in `@task1/shared` and is used by the server and the web editor.
+- The **agent** receives tasks as JSON commands; it never parses DSL text. The DSL parser lives in `@botream/shared` and is used by the server and the web editor.
 - The **Chrome extension** lets the agent capture web elements in the user's own browser.
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| `packages/shared` | `@task1/shared`: DSL tokenizer, parser, serializer and validator, command definitions, Zod schemas shared by server and client |
+| `packages/shared` | `@botream/shared`: DSL tokenizer, parser, serializer and validator, command definitions, Zod schemas shared by server and client |
 | `server` | Fastify API, Socket.io hub, scheduler (on SQL Server), Prisma schema and migrations |
 | `client` | React 18 web app (antd 5, Tailwind, Zustand, TanStack Query, Monaco) |
 | `extension` | Chrome extension (Manifest V3) for web element capture |
@@ -68,13 +68,13 @@ Sign in with the seeded admin account. API documentation (Swagger UI) is at http
 
 ```powershell
 cd agent
-dotnet build Task1.Agent.sln
-dotnet run --project src/Task1.Agent.UI        # tray app: runs tasks on the user's desktop
+dotnet build Botream.Agent.sln
+dotnet run --project src/Botream.Agent.UI        # tray app: runs tasks on the user's desktop
 ```
 
-On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Botream\agent.json`. `dotnet run --project src/Task1.Agent -- --settings <file>` runs a headless agent (no desktop automation) for development and tests.
+On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Botream\agent.json`. `dotnet run --project src/Botream.Agent -- --settings <file>` runs a headless agent (no desktop automation) for development and tests.
 
-**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **BotreamAgent** Windows service (`src/Task1.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Botream.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Botream\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Botream\logs\agent-service-*.log`.
+**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **BotreamAgent** Windows service (`src/Botream.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Botream.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Botream\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Botream\logs\agent-service-*.log`.
 
 Unattended robot machines (`--unattended true`) additionally sign in to Windows automatically, keep the display on with no screen saver, restart the agent whenever it exits and move a session left by Remote Desktop back to the console so it stays unlocked. The installer uses these commands of `Botream.Agent.exe` (elevated prompt); secrets come from standard input, an environment variable or a hidden prompt, never from the command line:
 
@@ -102,11 +102,11 @@ Load `extension/dist` as an unpacked extension in `chrome://extensions` (Develop
 | `pnpm test` | All Vitest suites: shared (DSL, schemas), server integration tests (real SQL Server), extension |
 | `pnpm test:coverage` | Shared and server suites with V8 coverage (HTML reports in `tests/*/coverage`) |
 | `pnpm test:e2e` | Playwright browser tests: starts an isolated API (port 3200) and web app (port 5175) |
-| `pnpm test:agent` | .NET xUnit tests (`dotnet test agent/Task1.Agent.sln`) |
+| `pnpm test:agent` | .NET xUnit tests (`dotnet test agent/Botream.Agent.sln`) |
 | `pnpm lint`, `pnpm typecheck` | ESLint and TypeScript across the monorepo |
 | `./scripts/ci.ps1` | Everything above plus the production web build, with a summary (`-SkipE2E`, `-SkipAgent`, `-Coverage`) |
 
-The server and browser tests use a separate database named **`Task1_Test`** on the server from `server/.env`. It is created by `prisma migrate deploy` on the first run and wiped between tests. The tests refuse to run against any other database.
+The server and browser tests use a separate database named **`Botream_Test`** on the server from `server/.env`. It is created by `prisma migrate deploy` on the first run and wiped between tests. The tests refuse to run against any other database.
 
 Stop the tray app before running the .NET build or tests; it locks the build output.
 
@@ -119,11 +119,11 @@ node server/dist/index.js                   # API, web app and scheduler on one 
 
 One process serves everything: the API, Socket.io, the scheduler and the web app (`client/dist`, or `WEB_ROOT`). It applies pending database migrations itself at start-up, so no Prisma CLI is needed on the server.
 
-**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Botream\Server\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
+**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Botream\Server\server.json` (`BOTREAM_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
 
 Set `COOKIE_SECURE=true` when the server is reached over HTTPS.
 
-Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r win-x64`.
+Publish the agent with `dotnet publish agent/src/Botream.Agent.UI -c Release -r win-x64`.
 
 ### Server installer (MSI)
 

@@ -11,7 +11,7 @@ import {
   type SettingDefinition,
   type SettingDto,
   type SettingKey,
-} from '@task1/shared';
+} from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { RoleBadges } from '@/components/Users/RoleBadge';
 import { useSettings, useSettingsMutations } from '@/hooks/useAdmin';

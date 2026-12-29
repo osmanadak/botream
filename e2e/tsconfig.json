@@ -5,7 +5,7 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
-    "customConditions": ["@task1/source"],
+    "customConditions": ["@botream/source"],
     "noEmit": true
   },
   "include": ["**/*.ts"]

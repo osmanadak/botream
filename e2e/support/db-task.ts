@@ -1,5 +1,5 @@
 /**
- * Small changes to the Task1_E2E database that the UI cannot make (run through tsx from the
+ * Small changes to the Botream_E2E database that the UI cannot make (run through tsx from the
  * server directory, see `dbTask` in fixtures.ts):
  *   delete-task N  removes task N for good (the API only marks a task as deleted)
  */

@@ -16,7 +16,7 @@ import {
   type OpenWindow,
   type WebCaptureElement,
   type WebTechnology,
-} from '@task1/shared';
+} from '@botream/shared';
 import { insertDeclaration, newId } from '@/components/Editor/editorActions';
 import { nextNumberedName } from '@/components/Variables/variableNames';
 import { t } from '@/i18n';

@@ -6,7 +6,7 @@ import {
   type PerformanceQuery,
   type PerformanceReport,
   type SaveBusinessUnitRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const performanceService = {

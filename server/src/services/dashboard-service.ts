@@ -1,4 +1,4 @@
-import type { DashboardStats } from '@task1/shared';
+import type { DashboardStats } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { AuthUser } from '../utils/jwt.js';
 import type { AgentService } from './agent-service.js';

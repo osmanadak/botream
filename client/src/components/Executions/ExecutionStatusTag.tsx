@@ -1,6 +1,6 @@
 import { Tag } from 'antd';
 import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, LoadingOutlined, PauseCircleOutlined, StopOutlined } from '@ant-design/icons';
-import type { ExecutionDto } from '@task1/shared';
+import type { ExecutionDto } from '@botream/shared';
 import { t } from '@/i18n';
 
 export const EXECUTION_STATUS_VIEW: Record<ExecutionDto['status'], { color: string; icon: React.ReactNode; label: string }> = {

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createTriggerRequestSchema, updateTriggerRequestSchema, type TriggerDto, type TriggerWithToken } from '@task1/shared';
+import { createTriggerRequestSchema, updateTriggerRequestSchema, type TriggerDto, type TriggerWithToken } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { TriggerService } from '../services/trigger-service.js';
 import { parseOrThrow } from '../utils/errors.js';

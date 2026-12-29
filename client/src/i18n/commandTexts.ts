@@ -3,7 +3,7 @@ import { getLanguage } from './index';
 
 /**
  * Turkish texts of the command reference: command, action and parameter descriptions from
- * @task1/shared. The documentation site translates the same texts with the same file
+ * @botream/shared. The documentation site translates the same texts with the same file
  * (scripts/build-docs-site.mjs keeps it complete), so the editor's help (?) and the site agree.
  * Command names, parameters, examples and DSL code stay as they are.
  */

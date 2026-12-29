@@ -1,4 +1,4 @@
-import type { AgentHealingPayload, HealingKind, HealingSuggestion } from '@task1/shared';
+import type { AgentHealingPayload, HealingKind, HealingSuggestion } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';

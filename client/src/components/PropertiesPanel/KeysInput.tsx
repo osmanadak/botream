@@ -12,7 +12,7 @@ import { palette } from '@/theme/themeConfig';
 
 /**
  * `keys` params: text with special keys in brackets (`Hello[TAB]World[ENTER]`, `[CTRL+A]`, `[[`
- * for a literal `[`), read as the agent reads them (Task1.Agent.Core/Input/KeySequence.cs).
+ * for a literal `[`), read as the agent reads them (Botream.Agent.Core/Input/KeySequence.cs).
  */
 
 /** Key names and aliases the agent knows → the name it uses. */

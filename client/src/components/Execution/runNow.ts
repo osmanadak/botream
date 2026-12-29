@@ -1,4 +1,4 @@
-import { topLevelSelection } from '@task1/shared';
+import { topLevelSelection } from '@botream/shared';
 import { t } from '@/i18n';
 import { debugService } from '@/services/debugService';
 import { useDebugStore } from '@/store/debugStore';

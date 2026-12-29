@@ -9,7 +9,7 @@ import {
   updateRoleRequestSchema,
   updateUserRequestSchema,
   userDtoSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const user = { username: 'jane.doe', email: 'jane@test.local', password: 'Secret123' };
 

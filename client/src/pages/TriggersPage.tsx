@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, App, Button, Card, Dropdown, Empty, Modal, Switch, Table, Tag, Tooltip, Typography, type TableProps } from 'antd';
 import { DeleteOutlined, EditOutlined, KeyOutlined, MoreOutlined, NotificationOutlined, PlusOutlined } from '@ant-design/icons';
-import type { TriggerDto, TriggerWithToken } from '@task1/shared';
+import type { TriggerDto, TriggerWithToken } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { TRIGGER_TYPE_VIEW, TriggerFormModal } from '@/components/Triggers/TriggerFormModal';
 import { useTriggerMutations, useTriggers } from '@/hooks/useTriggers';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMAND_DEFINITIONS, DATA_COMMANDS, collectVariables, parseDsl, validateCommands, withVariableCommands } from '@task1/shared';
+import { COMMAND_DEFINITIONS, DATA_COMMANDS, collectVariables, parseDsl, validateCommands, withVariableCommands } from '@botream/shared';
 
 describe('typed data commands (string, number, boolean, list, dictionary, datetime, datatable)', () => {
   const variable = COMMAND_DEFINITIONS.variable;

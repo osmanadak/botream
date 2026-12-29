@@ -8,7 +8,7 @@ import {
   type CommandParams,
   type HumanTaskField,
   type HumanTaskFieldType,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import type { ParamPatch } from './elementProperties';

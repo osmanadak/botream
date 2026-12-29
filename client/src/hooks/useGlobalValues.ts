@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
-import { collectVariables, type Command, type CreateGlobalValueRequest, type DeclaredVariable, type UpdateGlobalValueRequest } from '@task1/shared';
+import { collectVariables, type Command, type CreateGlobalValueRequest, type DeclaredVariable, type UpdateGlobalValueRequest } from '@botream/shared';
 import { globalValueService } from '@/services/globalValueService';
 import { useAuthStore } from '@/store/authStore';
 

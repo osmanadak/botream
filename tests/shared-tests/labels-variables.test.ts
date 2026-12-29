@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectSessions, collectVariables, humanizeIdentifier, renameVariable, serializeDsl } from '@task1/shared';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectSessions, collectVariables, humanizeIdentifier, renameVariable, serializeDsl } from '@botream/shared';
 import { parse } from './helpers.js';
 
 describe('humanizeIdentifier', () => {

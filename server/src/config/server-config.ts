@@ -15,12 +15,13 @@ export interface ServerConfigFile {
 }
 
 /**
- * TASK1_CONFIG, or %ProgramData%\Botream\Server\server.json on Windows (~/.botream/server.json
+ * BOTREAM_CONFIG (or its earlier name TASK1_CONFIG), or %ProgramData%\Botream\Server\server.json on Windows (~/.botream/server.json
  * elsewhere). Its own folder, because the installer locks it down and an agent on the same machine
  * keeps its settings in %ProgramData%\Botream.
  */
 export function serverConfigPath(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.TASK1_CONFIG) return env.TASK1_CONFIG;
+  const configured = env.BOTREAM_CONFIG ?? env.TASK1_CONFIG;
+  if (configured) return configured;
   // Never a folder of the product's earlier name: any local user may create one under ProgramData
   // and plant a config (with a sign-in secret of their own) there.
   return process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Botream', 'Server', 'server.json') : join(homedir(), '.botream', 'server.json');

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { APP_NAME, type HealthResponse, type SystemHealth } from '@task1/shared';
+import { APP_NAME, type HealthResponse, type SystemHealth } from '@botream/shared';
 import type { HealthService } from '../services/health-service.js';
 
 const SERVER_VERSION = '1.0.1';

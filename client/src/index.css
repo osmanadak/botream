@@ -18,7 +18,7 @@ body,
  * Monaco renders its context menu next to (not inside) the .monaco-editor element, where the
  * theme's color variables are not defined. Provide them on the wrapper so the menu inherits them.
  */
-.task1-code-editor {
+.botream-code-editor {
   --vscode-menu-background: #ffffff;
   --vscode-menu-foreground: #374151;
   --vscode-menu-selectionBackground: #e7eef6;
@@ -30,10 +30,10 @@ body,
 }
 
 /* Debugger marks in the code editor: breakpoints in the gutter, the line a debug run stopped at. */
-.task1-code-editor .task1-breakpoint {
+.botream-code-editor .botream-breakpoint {
   cursor: pointer;
 }
-.task1-code-editor .task1-breakpoint::before {
+.botream-code-editor .botream-breakpoint::before {
   content: '';
   display: block;
   width: 10px;
@@ -42,13 +42,13 @@ body,
   border-radius: 50%;
   background: #e5484d;
 }
-.task1-code-editor .task1-debug-line {
+.botream-code-editor .botream-debug-line {
   background: #fef0c7;
 }
-.task1-code-editor .task1-debug-error-line {
+.botream-code-editor .botream-debug-error-line {
   background: #fee4e2;
 }
-.task1-code-editor .task1-debug-arrow {
+.botream-code-editor .botream-debug-arrow {
   border-left: 3px solid #f59e0b;
 }
 

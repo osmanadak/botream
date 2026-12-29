@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Input } from 'antd';
-import { parseMarkdown, type MarkdownBlock, type MarkdownInline, type MarkdownList } from '@task1/shared';
+import { parseMarkdown, type MarkdownBlock, type MarkdownInline, type MarkdownList } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 

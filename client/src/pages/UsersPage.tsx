@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { App, Button, Card, Dropdown, Input, Modal, Table, Tag, Tooltip, type MenuProps, type TableProps } from 'antd';
 import { EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import type { UserDto } from '@task1/shared';
+import type { UserDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { UserAvatar } from '@/components/Common/UserAvatar';
 import { RoleBadges } from '@/components/Users/RoleBadge';

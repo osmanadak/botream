@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { PaginatedUsers, UserDto } from '@task1/shared';
+import type { PaginatedUsers, UserDto } from '@botream/shared';
 import { bearer, createTestApp, login, refresh, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;

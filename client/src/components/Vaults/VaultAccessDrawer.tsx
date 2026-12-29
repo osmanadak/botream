@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { App, Button, Checkbox, Drawer, Empty, Select, Spin, Tooltip } from 'antd';
 import { DeleteOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
-import type { Permission, VaultDto } from '@task1/shared';
+import type { Permission, VaultDto } from '@botream/shared';
 import { useRoles, useUsers } from '@/hooks/useUsers';
 import { useVaultMutations, useVaultPermissions } from '@/hooks/useVaults';
 import { palette } from '@/theme/themeConfig';

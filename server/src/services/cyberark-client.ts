@@ -1,7 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 import https from 'node:https';
 import { createSecureContext } from 'node:tls';
-import type { CertificateInfo, CyberArkErrorKind, CyberArkLookup } from '@task1/shared';
+import type { CertificateInfo, CyberArkErrorKind, CyberArkLookup } from '@botream/shared';
 
 /** What the server needs to call a Central Credential Provider (decrypted vault settings). */
 export interface CyberArkConnection {

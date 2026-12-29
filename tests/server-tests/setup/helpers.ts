@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { DEFAULT_ROLES, type AuthResponse } from '@task1/shared';
+import { DEFAULT_ROLES, type AuthResponse } from '@botream/shared';
 import { buildApp, type BuildAppOptions } from '../../../server/src/app.js';
 import { loadEnv } from '../../../server/src/config/env.js';
 import { REFRESH_COOKIE } from '../../../server/src/routes/auth.js';

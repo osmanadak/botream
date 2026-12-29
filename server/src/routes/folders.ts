@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createFolderRequestSchema, listFoldersQuerySchema, updateFolderRequestSchema, type FolderDto } from '@task1/shared';
+import { createFolderRequestSchema, listFoldersQuerySchema, updateFolderRequestSchema, type FolderDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { FolderService } from '../services/folder-service.js';
 import { parseOrThrow } from '../utils/errors.js';

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_NAMESPACE, EXPLORE_EVENTS, type ExploreSessionDto, type PaginatedAuditLogs } from '@task1/shared';
+import { AGENT_NAMESPACE, EXPLORE_EVENTS, type ExploreSessionDto, type PaginatedAuditLogs } from '@botream/shared';
 import { describeChange, type Snapshot } from '../../server/src/services/ai-explore-page.js';
 import { describeElement, refusesPictures } from '../../server/src/services/ai-explore-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';

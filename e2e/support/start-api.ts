@@ -1,5 +1,5 @@
 /**
- * Starts the API server for the browser tests, on the Task1_E2E database (never the
+ * Starts the API server for the browser tests, on the Botream_E2E database (never the
  * development one). Run from the server directory so the remaining settings (secrets) come
  * from server/.env.
  */

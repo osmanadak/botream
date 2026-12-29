@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectVariables, parseDsl, serializeDsl, validateCommands, variableParts, type Command } from '@task1/shared';
+import { collectVariables, parseDsl, serializeDsl, validateCommands, variableParts, type Command } from '@botream/shared';
 
 const parse = (source: string): Command[] => parseDsl(source).commands;
 const codes = (source: string) => validateCommands(parse(source)).map((diagnostic) => diagnostic.code);

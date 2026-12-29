@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDsl } from '@task1/shared';
+import { parseDsl } from '@botream/shared';
 import { codes, parse, sequentialIds, shape } from './helpers.js';
 
 describe('parseDsl', () => {

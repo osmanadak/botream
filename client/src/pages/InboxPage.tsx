@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Empty, Form, Input, InputNumber, Select, Switch, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd';
 import { CheckCircleOutlined, DownloadOutlined, InboxOutlined, PaperClipOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
-import type { HumanTaskDto, HumanTaskField, HumanTaskStatus } from '@task1/shared';
+import type { HumanTaskDto, HumanTaskField, HumanTaskStatus } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useCompleteHumanTask, useHumanTaskAttachment, useHumanTasks } from '@/hooks/useHumanTasks';
 import { t } from '@/i18n';

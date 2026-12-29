@@ -12,7 +12,7 @@ import {
   type TriggerType,
   type TriggerWithToken,
   type updateTriggerRequestSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { z } from 'zod';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';

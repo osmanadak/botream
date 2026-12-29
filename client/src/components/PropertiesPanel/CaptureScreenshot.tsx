@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, Skeleton, Tooltip } from 'antd';
 import { ExpandOutlined, PictureOutlined } from '@ant-design/icons';
-import type { CaptureImageDto } from '@task1/shared';
+import type { CaptureImageDto } from '@botream/shared';
 import { useCaptureImage } from '@/hooks/useCaptureImage';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

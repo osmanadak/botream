@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectVariables, summarizeCommand, type Command } from '@task1/shared';
+import { collectVariables, summarizeCommand, type Command } from '@botream/shared';
 import { analyze, codes, parse } from './helpers.js';
 
 const SOURCE = ['try', '    log --message:x', 'catch --errormessage:errMsg --errorline:errLine', '    log --message:$errMsg$', 'endtry'].join('\n');

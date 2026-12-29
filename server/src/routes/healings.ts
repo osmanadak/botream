@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { healingLookupRequestSchema, type HealingSuggestion } from '@task1/shared';
+import { healingLookupRequestSchema, type HealingSuggestion } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { HealingService } from '../services/healing-service.js';
 import { parseOrThrow } from '../utils/errors.js';

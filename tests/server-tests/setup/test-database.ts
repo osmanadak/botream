@@ -5,11 +5,11 @@ import { config as loadDotenv } from 'dotenv';
 export const SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../server');
 
 /**
- * The server tests use Task1_Test; the browser tests set TEST_DATABASE_NAME=Task1_E2E so both can
+ * The server tests use Botream_Test; the browser tests set TEST_DATABASE_NAME=Botream_E2E so both can
  * run at the same time without resetting each other's data.
  */
-const TEST_DATABASE_NAMES = ['Task1_Test', 'Task1_E2E'];
-const TEST_DATABASE_NAME = process.env.TEST_DATABASE_NAME ?? 'Task1_Test';
+const TEST_DATABASE_NAMES = ['Botream_Test', 'Botream_E2E'];
+const TEST_DATABASE_NAME = process.env.TEST_DATABASE_NAME ?? 'Botream_Test';
 
 /**
  * Derives the test database URL from server/.env by swapping the database name.

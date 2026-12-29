@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { MONITOR_EVENTS, MONITOR_NAMESPACE, type DashboardStats, type PaginatedExecutions, type TaskDetailDto } from '@task1/shared';
+import { MONITOR_EVENTS, MONITOR_NAMESPACE, type DashboardStats, type PaginatedExecutions, type TaskDetailDto } from '@botream/shared';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;

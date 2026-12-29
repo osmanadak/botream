@@ -1,4 +1,4 @@
-import { humanTaskDtoSchema, humanTaskListSchema, type CompleteHumanTaskRequest, type HumanTaskDto } from '@task1/shared';
+import { humanTaskDtoSchema, humanTaskListSchema, type CompleteHumanTaskRequest, type HumanTaskDto } from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const humanTaskService = {

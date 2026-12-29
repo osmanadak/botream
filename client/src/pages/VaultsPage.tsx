@@ -10,7 +10,7 @@ import {
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import type { CredentialDto, VaultDto } from '@task1/shared';
+import type { CredentialDto, VaultDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { CredentialFormModal } from '@/components/Vaults/CredentialFormModal';
 import { CyberArkTag, describeLookup } from '@/components/Vaults/CyberArkParts';

@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_EVENTS, AGENT_NAMESPACE, AI_COMMAND_EVENTS, type ExecuteTaskPayload, type PaginatedAuditLogs, type TaskDetailDto } from '@task1/shared';
-import { aiCommandRequestSchema, parseExtractFields } from '@task1/shared';
+import { AGENT_EVENTS, AGENT_NAMESPACE, AI_COMMAND_EVENTS, type ExecuteTaskPayload, type PaginatedAuditLogs, type TaskDetailDto } from '@botream/shared';
+import { aiCommandRequestSchema, parseExtractFields } from '@botream/shared';
 import { buildMessages, normalizeExtract, parseDate, parseNumber } from '../../server/src/services/ai-command-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 

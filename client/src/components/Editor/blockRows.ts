@@ -1,4 +1,4 @@
-import { COMMAND_DEFINITIONS, findNode, type Command, type CommandClause, type ContainerId, type TreeLocation } from '@task1/shared';
+import { COMMAND_DEFINITIONS, findNode, type Command, type CommandClause, type ContainerId, type TreeLocation } from '@botream/shared';
 
 /**
  * One visual row of the blocks editor. `inactive` rows do not run: the command is disabled, or

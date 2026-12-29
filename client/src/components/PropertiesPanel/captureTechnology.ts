@@ -1,4 +1,4 @@
-import type { DesktopTechnology, WebTechnology } from '@task1/shared';
+import type { DesktopTechnology, WebTechnology } from '@botream/shared';
 import { t } from '@/i18n';
 
 /** The web technologies, as the Capture button's choice of capture --dompath offers them. */

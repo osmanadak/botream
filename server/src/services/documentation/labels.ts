@@ -1,4 +1,4 @@
-import type { DocumentationLanguage } from '@task1/shared';
+import type { DocumentationLanguage } from '@botream/shared';
 
 /**
  * Section labels of the documentation PDF in its two languages. Commands, params, DSL and

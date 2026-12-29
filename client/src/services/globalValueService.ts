@@ -4,7 +4,7 @@ import {
   type CreateGlobalValueRequest,
   type GlobalValueDto,
   type UpdateGlobalValueRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 export const globalValueService = {

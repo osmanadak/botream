@@ -1,4 +1,4 @@
-import type { AiCommandAnswer, AiCommandRequest, AiFieldType } from '@task1/shared';
+import type { AiCommandAnswer, AiCommandRequest, AiFieldType } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AiClient, ChatContent, ChatMessage } from './ai-client.js';

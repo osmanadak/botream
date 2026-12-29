@@ -6,7 +6,7 @@ import {
   type ClauseDefinition,
   type CommandDefinition,
   type ParamDefinition,
-} from '@task1/shared';
+} from '@botream/shared';
 import { commandIcon, commandLabel } from '@/components/Editor/commandVisuals';
 import { COMMAND_EXAMPLES } from '@/generated/commandExamples';
 import { t } from '@/i18n';

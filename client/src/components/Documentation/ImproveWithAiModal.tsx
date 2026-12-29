@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Modal, Segmented, Spin } from 'antd';
 import { LoadingOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import type { DocumentationLanguage, DocumentationSource, ImproveDocumentationResponse } from '@task1/shared';
+import type { DocumentationLanguage, DocumentationSource, ImproveDocumentationResponse } from '@botream/shared';
 import { getLanguage, t } from '@/i18n';
 import { taskDocumentationService } from '@/services/taskDocumentationService';
 import { palette } from '@/theme/themeConfig';

@@ -11,7 +11,7 @@ import {
   taskDocumentationDtoSchema,
   technicalSummarySchema,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 const TASK = `comment --text:"Processes the invoices of the day"
 input --name:customer --type:string --default:"ACME" --required:false

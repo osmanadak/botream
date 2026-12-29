@@ -11,7 +11,7 @@ import {
   type DirectoryListing,
   type OpenWindow,
   type WebRecordingResult,
-} from '@task1/shared';
+} from '@botream/shared';
 import { z } from 'zod';
 import { requireUser } from '../plugins/auth.js';
 import { agentUserOf } from '../services/agent-targets.js';

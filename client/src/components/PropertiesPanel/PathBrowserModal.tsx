@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd';
 import { ArrowUpOutlined, DatabaseOutlined, FileOutlined, FolderFilled, FolderOutlined, HddOutlined, ReloadOutlined } from '@ant-design/icons';
-import type { DirectoryListing, FileEntry } from '@task1/shared';
+import type { DirectoryListing, FileEntry } from '@botream/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { getLocale, t } from '@/i18n';
 import { captureService } from '@/services/captureService';

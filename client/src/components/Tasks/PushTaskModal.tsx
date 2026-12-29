@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { App, Checkbox, Form, Input, Modal } from 'antd';
-import type { TaskDetailDto, TaskSummaryDto } from '@task1/shared';
+import type { TaskDetailDto, TaskSummaryDto } from '@botream/shared';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { t } from '@/i18n';

@@ -1,5 +1,5 @@
 {
-  "description": "Formula cases shared by the TypeScript tests (tests/shared-tests/formulas.test.ts: parsing, validation, the editor's evaluator) and the agent tests (tests/agent-tests/Task1.Agent.Execution.Tests/FormulaTests.cs: evaluation). 'result' is the value the formula gives ({\"date\": \"yyyy-MM-dd HH:mm:ss\"} for a date), 'error' a part of the message of a calculation error, 'invalid' a part of the message of a syntax error (an unknown function and a wrong number of values are syntax errors too). In 'variables', {\"date\": \"...\"} is a date, arrays are lists and objects records.",
+  "description": "Formula cases shared by the TypeScript tests (tests/shared-tests/formulas.test.ts: parsing, validation, the editor's evaluator) and the agent tests (tests/agent-tests/Botream.Agent.Execution.Tests/FormulaTests.cs: evaluation). 'result' is the value the formula gives ({\"date\": \"yyyy-MM-dd HH:mm:ss\"} for a date), 'error' a part of the message of a calculation error, 'invalid' a part of the message of a syntax error (an unknown function and a wrong number of values are syntax errors too). In 'variables', {\"date\": \"...\"} is a date, arrays are lists and objects records.",
   "cases": [
     { "formula": "=1 + 2 * 3", "result": 7 },
     { "formula": "=(1 + 2) * 3", "result": 9 },

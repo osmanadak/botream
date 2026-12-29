@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Divider, Form, Input, InputNumber, Modal, Radio, Switch, Upload } from 'antd';
 import { ApiOutlined, DeleteOutlined, SafetyCertificateOutlined, UploadOutlined } from '@ant-design/icons';
-import type { CyberArkSettingsInput, CyberArkTestResult, VaultDto, VaultType } from '@task1/shared';
+import type { CyberArkSettingsInput, CyberArkTestResult, VaultDto, VaultType } from '@botream/shared';
 import { useVaultMutations } from '@/hooks/useVaults';
 import { getErrorMessage } from '@/utils/apiError';
 import { t } from '@/i18n';

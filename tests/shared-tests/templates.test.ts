@@ -10,7 +10,7 @@ import {
   serializeDsl,
   validateCommands,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { sequentialIds, shape } from './helpers.js';
 
 function walk(commands: readonly Command[], visit: (command: Command) => void): void {

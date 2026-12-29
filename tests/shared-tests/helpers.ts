@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { analyzeDsl, parseDsl, type Command, type DslDiagnostic } from '@task1/shared';
+import { analyzeDsl, parseDsl, type Command, type DslDiagnostic } from '@botream/shared';
 
 export function readFixture(name: string): string {
   return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');

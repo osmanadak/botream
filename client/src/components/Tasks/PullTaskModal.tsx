@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Modal, Select, Table, Tag, type TableProps } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
-import type { DependencyMode, TaskDependencyDto, TaskDetailDto, TaskSummaryDto } from '@task1/shared';
+import type { DependencyMode, TaskDependencyDto, TaskDetailDto, TaskSummaryDto } from '@botream/shared';
 import { useTaskDependencies, useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { t } from '@/i18n';

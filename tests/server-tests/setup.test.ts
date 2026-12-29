@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { databaseConnectionSchema, type CompleteSetupResponse, type DatabaseCheck, type DatabaseConnectionInput } from '@task1/shared';
+import { databaseConnectionSchema, type CompleteSetupResponse, type DatabaseCheck, type DatabaseConnectionInput } from '@botream/shared';
 import { buildApp } from '../../server/src/app.js';
 import { loadEnv } from '../../server/src/config/env.js';
 import { readServerConfig, writeServerConfig } from '../../server/src/config/server-config.js';
@@ -14,7 +14,7 @@ import { buildSetupApp } from '../../server/src/setup/setup-app.js';
 import { getTestDatabaseUrl } from './setup/test-database.js';
 
 /** A database of its own, created by setup and dropped afterwards. */
-const DATABASE = 'Task1_SetupTest';
+const DATABASE = 'Botream_SetupTest';
 
 /** Host, port, login and password of the test SQL Server, from the test database URL. */
 function testServer(): DatabaseConnectionInput {
@@ -37,7 +37,7 @@ const onComplete = vi.fn();
 
 beforeAll(async () => {
   await dropDatabase();
-  configDir = mkdtempSync(join(tmpdir(), 'task1-setup-'));
+  configDir = mkdtempSync(join(tmpdir(), 'botream-setup-'));
   // What the installer writes before setup; setup must keep it.
   writeServerConfig(join(configDir, 'server.json'), { PORT: '3456' });
   app = await buildSetupApp({ configPath: join(configDir, 'server.json'), webRoot: null, logLevel: 'silent', onComplete });
@@ -71,7 +71,7 @@ describe('first-run setup', () => {
     expect(wrong.message).toMatch(/Login failed/);
 
     const right = (await post('/api/setup/test-database', testServer())).json<DatabaseCheck>();
-    expect(right).toMatchObject({ ok: true, databaseExists: false, hasTask1Data: false, userCount: 0 });
+    expect(right).toMatchObject({ ok: true, databaseExists: false, hasBotreamData: false, userCount: 0 });
     expect(right.serverVersion).toMatch(/^\d+\./);
 
     const invalid = await post('/api/setup/test-database', { ...testServer(), host: 'srv\\SQLEXPRESS' });
@@ -131,14 +131,14 @@ describe('first-run setup', () => {
 
   it('recognises an existing Botream database and keeps its users', async () => {
     const check = (await post('/api/setup/test-database', testServer())).json<DatabaseCheck>();
-    expect(check).toMatchObject({ ok: true, databaseExists: true, hasTask1Data: true, userCount: 1 });
+    expect(check).toMatchObject({ ok: true, databaseExists: true, hasBotreamData: true, userCount: 1 });
     // Without a new admin the existing accounts are kept.
     const again = await post('/api/setup/complete', { database: testServer() });
     expect(again.statusCode, again.body).toBe(200);
   }, 120_000);
 
   it('uses the connection the server installer prepared, without ever showing its password', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'task1-setup-prepared-'));
+    const dir = mkdtempSync(join(tmpdir(), 'botream-setup-prepared-'));
     const prepared = databaseConnectionSchema.parse(testServer());
     writeServerConfig(join(dir, 'server.json'), { PORT: '3457', DATABASE_URL: buildDatabaseUrl(prepared) });
     const preparedApp = await buildSetupApp({ configPath: join(dir, 'server.json'), webRoot: null, logLevel: 'silent', onComplete: vi.fn() });
@@ -150,7 +150,7 @@ describe('first-run setup', () => {
       expect((await preparedApp.inject({ method: 'GET', url: '/api/setup/status', remoteAddress: '10.1.2.3' })).json().preparedDatabase).toBeNull();
 
       const check = await preparedApp.inject({ method: 'POST', url: '/api/setup/test-prepared-database', remoteAddress: '127.0.0.1' });
-      expect(check.json<DatabaseCheck>()).toMatchObject({ ok: true, databaseExists: true, hasTask1Data: true });
+      expect(check.json<DatabaseCheck>()).toMatchObject({ ok: true, databaseExists: true, hasBotreamData: true });
 
       const done = await preparedApp.inject({ method: 'POST', url: '/api/setup/complete', payload: {}, remoteAddress: '127.0.0.1' });
       expect(done.statusCode, done.body).toBe(200);
@@ -174,7 +174,7 @@ describe('first-run setup', () => {
 
 describe('database URL', () => {
   it('reads back what it writes, also with ; and = in the password', () => {
-    const connection = { host: 'sql01', port: 14330, database: 'Botream', username: 'task1', password: 'a;b=c}{'.replace(/[{}]/g, ''), trustServerCertificate: false };
+    const connection = { host: 'sql01', port: 14330, database: 'Botream', username: 'botream', password: 'a;b=c}{'.replace(/[{}]/g, ''), trustServerCertificate: false };
     expect(parseDatabaseUrl(buildDatabaseUrl(connection))).toEqual(connection);
     expect(parseDatabaseUrl('sqlserver://srv\\SQLEXPRESS;database=x')).toBeNull();
     expect(parseDatabaseUrl('postgres://x')).toBeNull();

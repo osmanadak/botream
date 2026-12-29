@@ -4,7 +4,7 @@ import { disconnectPrisma, getPrisma } from './client.js';
 
 const seedEnvSchema = z.object({
   SEED_ADMIN_USERNAME: z.string().min(1).default('admin'),
-  SEED_ADMIN_EMAIL: z.email().default('admin@task1.local'),
+  SEED_ADMIN_EMAIL: z.email().default('admin@botream.local'),
   SEED_ADMIN_PASSWORD: z.string().min(8, 'SEED_ADMIN_PASSWORD must be at least 8 characters'),
 });
 

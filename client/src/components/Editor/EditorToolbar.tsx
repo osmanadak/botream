@@ -19,7 +19,7 @@ import {
   UndoOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
+import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@botream/shared';
 import { t } from '@/i18n';
 import { TemplatePickerModal } from '@/components/Templates/TemplatePickerModal';
 import { useAuthStore } from '@/store/authStore';

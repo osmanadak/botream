@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
 import { App } from 'antd';
-import { analyzeDsl, findNode, serializeDsl, withCanonicalLineNumbers, type Command } from '@task1/shared';
+import { analyzeDsl, findNode, serializeDsl, withCanonicalLineNumbers, type Command } from '@botream/shared';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
@@ -10,7 +10,7 @@ import { DSL_LANGUAGE_ID, DSL_THEME, registerVariableHotkey, setupMonaco } from 
 
 setupMonaco();
 
-const MARKER_OWNER = 'task1-dsl';
+const MARKER_OWNER = 'botream-dsl';
 
 /** Which command starts on which line of the text shown (end lines have none). */
 interface CommandLines {
@@ -84,15 +84,15 @@ export function CodeEditor() {
       .filter((line): line is number => line !== undefined)
       .map((line) => ({
         range: new monaco.Range(line, 1, line, 1),
-        options: { glyphMarginClassName: 'task1-breakpoint', glyphMarginHoverMessage: { value: t('Breakpoint (F9 to remove)') } },
+        options: { glyphMarginClassName: 'botream-breakpoint', glyphMarginHoverMessage: { value: t('Breakpoint (F9 to remove)') } },
       }));
     if (stoppedLine !== undefined) {
       items.push({
         range: new monaco.Range(stoppedLine, 1, stoppedLine, 1),
         options: {
           isWholeLine: true,
-          className: paused?.reason === 'error' ? 'task1-debug-error-line' : 'task1-debug-line',
-          linesDecorationsClassName: 'task1-debug-arrow',
+          className: paused?.reason === 'error' ? 'botream-debug-error-line' : 'botream-debug-line',
+          linesDecorationsClassName: 'botream-debug-arrow',
         },
       });
     }
@@ -132,7 +132,7 @@ export function CodeEditor() {
     setMounted(true);
     registerVariableHotkey(editor);
     editor.addAction({
-      id: 'task1.toggleBreakpoint',
+      id: 'botream.toggleBreakpoint',
       label: t('Toggle breakpoint'),
       keybindings: [monaco.KeyCode.F9],
       run: (current) => {
@@ -165,7 +165,7 @@ export function CodeEditor() {
       value={code}
       onChange={(value) => setCode(value ?? '')}
       onMount={handleMount}
-      wrapperProps={{ className: 'task1-code-editor' }}
+      wrapperProps={{ className: 'botream-code-editor' }}
       options={{
         readOnly,
         readOnlyMessage: { value: t('Read-only: pull the task to change it') },

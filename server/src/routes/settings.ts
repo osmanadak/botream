@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { directoryTestRequestSchema, testEmailRequestSchema, updateSettingsRequestSchema, type DirectoryTestResult, type RetentionResult, type SettingDto } from '@task1/shared';
+import { directoryTestRequestSchema, testEmailRequestSchema, updateSettingsRequestSchema, type DirectoryTestResult, type RetentionResult, type SettingDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { DirectoryService } from '../services/directory-service.js';

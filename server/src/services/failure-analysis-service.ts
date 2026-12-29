@@ -1,4 +1,4 @@
-import { serializeDsl, withCanonicalLineNumbers, type Command, type FailureAnalysis } from '@task1/shared';
+import { serializeDsl, withCanonicalLineNumbers, type Command, type FailureAnalysis } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';

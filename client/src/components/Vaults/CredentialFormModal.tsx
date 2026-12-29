@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Form, Input, Modal, Radio } from 'antd';
 import { ApiOutlined, LockOutlined } from '@ant-design/icons';
-import type { CredentialDto, CyberArkLookupInput, CyberArkTestResult, VaultType } from '@task1/shared';
+import type { CredentialDto, CyberArkLookupInput, CyberArkTestResult, VaultType } from '@botream/shared';
 import { useVaultMutations } from '@/hooks/useVaults';
 import { getErrorMessage } from '@/utils/apiError';
 import { t } from '@/i18n';

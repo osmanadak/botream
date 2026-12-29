@@ -8,7 +8,7 @@ import {
   upgradeStoredCommands,
   validateCommands,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 import { analyze, codes } from './helpers.js';
 
 describe('params', () => {

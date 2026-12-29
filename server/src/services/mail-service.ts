@@ -1,7 +1,7 @@
 import { createSocket } from 'node:dgram';
 import { hostname } from 'node:os';
 import nodemailer from 'nodemailer';
-import type { ServerMailRequest, SettingValues } from '@task1/shared';
+import type { ServerMailRequest, SettingValues } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';

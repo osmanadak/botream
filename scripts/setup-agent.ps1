@@ -2,7 +2,7 @@
 .SYNOPSIS
     Scaffolds the Botream .NET agent solution (Phase 1). Run once, from the repository root.
 .DESCRIPTION
-    Creates agent/Task1.Agent.sln with six projects, wires project references and
+    Creates agent/Botream.Agent.sln with six projects, wires project references and
     retargets every project to net8.0-windows (FlaUI and WPF are Windows-only).
 #>
 $ErrorActionPreference = 'Stop'
@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $agentDir = Join-Path $root 'agent'
 $srcDir = Join-Path $agentDir 'src'
-$sln = Join-Path $agentDir 'Task1.Agent.sln'
+$sln = Join-Path $agentDir 'Botream.Agent.sln'
 
 if (Test-Path $sln) {
     Write-Host "Solution already exists: $sln - nothing to do."
@@ -25,18 +25,18 @@ function Invoke-Dotnet {
 # .NET 9.0.200+ SDKs default to .slnx; force the classic .sln format when supported.
 $sdkMajor = [int]((dotnet --version).Split('.')[0])
 if ($sdkMajor -ge 9) {
-    Invoke-Dotnet new sln -n Task1.Agent -o $agentDir --format sln
+    Invoke-Dotnet new sln -n Botream.Agent -o $agentDir --format sln
 } else {
-    Invoke-Dotnet new sln -n Task1.Agent -o $agentDir
+    Invoke-Dotnet new sln -n Botream.Agent -o $agentDir
 }
 
 $projects = [ordered]@{
-    'Task1.Agent'                    = 'worker'
-    'Task1.Agent.Core'               = 'classlib'
-    'Task1.Agent.Execution'          = 'classlib'
-    'Task1.Agent.Automation.Web'     = 'classlib'
-    'Task1.Agent.Automation.Desktop' = 'classlib'
-    'Task1.Agent.UI'                 = 'wpf'
+    'Botream.Agent'                    = 'worker'
+    'Botream.Agent.Core'               = 'classlib'
+    'Botream.Agent.Execution'          = 'classlib'
+    'Botream.Agent.Automation.Web'     = 'classlib'
+    'Botream.Agent.Automation.Desktop' = 'classlib'
+    'Botream.Agent.UI'                 = 'wpf'
 }
 
 foreach ($name in $projects.Keys) {
@@ -65,11 +65,11 @@ function Add-Reference([string]$from, [string[]]$to) {
     Invoke-Dotnet add $fromProj reference @toProjs
 }
 
-Add-Reference 'Task1.Agent.Automation.Web'     @('Task1.Agent.Core')
-Add-Reference 'Task1.Agent.Automation.Desktop' @('Task1.Agent.Core')
-Add-Reference 'Task1.Agent.Execution'          @('Task1.Agent.Core', 'Task1.Agent.Automation.Web', 'Task1.Agent.Automation.Desktop')
-Add-Reference 'Task1.Agent'                    @('Task1.Agent.Core', 'Task1.Agent.Execution')
-Add-Reference 'Task1.Agent.UI'                 @('Task1.Agent.Core')
+Add-Reference 'Botream.Agent.Automation.Web'     @('Botream.Agent.Core')
+Add-Reference 'Botream.Agent.Automation.Desktop' @('Botream.Agent.Core')
+Add-Reference 'Botream.Agent.Execution'          @('Botream.Agent.Core', 'Botream.Agent.Automation.Web', 'Botream.Agent.Automation.Desktop')
+Add-Reference 'Botream.Agent'                    @('Botream.Agent.Core', 'Botream.Agent.Execution')
+Add-Reference 'Botream.Agent.UI'                 @('Botream.Agent.Core')
 
 Invoke-Dotnet build $sln
 Write-Host 'Agent solution created and built successfully.'

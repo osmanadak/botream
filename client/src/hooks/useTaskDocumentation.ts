@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DocumentationSource, UpdateTaskDocumentationRequest } from '@task1/shared';
+import type { DocumentationSource, UpdateTaskDocumentationRequest } from '@botream/shared';
 import { taskDocumentationService } from '@/services/taskDocumentationService';
 
 /** Under ['tasks'], so every change to tasks (save, push, pull) regenerates the documentation too. */

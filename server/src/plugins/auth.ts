@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin';
 import type { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
-import type { Permission } from '@task1/shared';
+import type { Permission } from '@botream/shared';
 import type { AccessService } from '../services/access-service.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';

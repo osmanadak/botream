@@ -26,7 +26,7 @@ import { replaceReferences } from './references.js';
  * double quotes with `""` for a quote inside (`"say ""hi"""`), and `$references$` inside text are
  * filled in. Results keep their type: number, text, true/false, date or empty.
  *
- * The agent (C#, Task1.Agent.Execution/Expressions/Formula*.cs) evaluates formulas; this module
+ * The agent (C#, Botream.Agent.Execution/Expressions/Formula*.cs) evaluates formulas; this module
  * parses and validates them for the editors and computes previews. Both follow the same rules and
  * error messages; tests/shared-tests/fixtures/formula-cases.json is checked by both test suites.
  *

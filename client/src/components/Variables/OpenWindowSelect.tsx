@@ -1,6 +1,6 @@
 import { Alert, Button, Select, Space, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
-import type { OpenWindow } from '@task1/shared';
+import type { OpenWindow } from '@botream/shared';
 import { useOpenWindows } from '@/hooks/useOpenWindows';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

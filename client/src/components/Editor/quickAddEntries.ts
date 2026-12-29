@@ -1,4 +1,4 @@
-import { CLAUSE_NAMES, COMMAND_DEFINITIONS, COMMAND_NAMES, humanizeIdentifier, type ClauseName, type CommandName, type CommandParams } from '@task1/shared';
+import { CLAUSE_NAMES, COMMAND_DEFINITIONS, COMMAND_NAMES, humanizeIdentifier, type ClauseName, type CommandName, type CommandParams } from '@botream/shared';
 import { t } from '@/i18n';
 import { commandLabel } from './commandVisuals';
 import { CLAUSE_OWNERS } from './editorActions';

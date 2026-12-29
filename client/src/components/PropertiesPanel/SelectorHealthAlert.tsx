@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Alert } from 'antd';
-import type { CommandSelectorHealth } from '@task1/shared';
+import type { CommandSelectorHealth } from '@botream/shared';
 import { selectorStatusText, similarity } from '@/components/SelectorHealth/selectorStatus';
 import { formatRelativeTime } from '@/utils/format';
 import { t } from '@/i18n';

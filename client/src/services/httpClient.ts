@@ -1,5 +1,5 @@
 import axios, { AxiosHeaders, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { authResponseSchema, type AuthResponse } from '@task1/shared';
+import { authResponseSchema, type AuthResponse } from '@botream/shared';
 import { useAuthStore } from '@/store/authStore';
 
 const API_BASE_URL = '/api';

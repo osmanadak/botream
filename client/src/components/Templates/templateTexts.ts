@@ -1,8 +1,8 @@
-import type { TaskTemplate, TaskTemplateCategory } from '@task1/shared';
+import type { TaskTemplate, TaskTemplateCategory } from '@botream/shared';
 import { t } from '@/i18n';
 
 /**
- * The shown texts of the task templates (@task1/shared TASK_TEMPLATES), written out here so the
+ * The shown texts of the task templates (@botream/shared TASK_TEMPLATES), written out here so the
  * translation check sees them. A text missing here (a new template) is shown in English.
  */
 const TEXTS: Readonly<Record<string, string>> = {

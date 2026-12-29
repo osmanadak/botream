@@ -1,6 +1,6 @@
 // Builds the documentation website into website/docs/ (English) and website/docs/tr/ (Turkish):
 // the guides in website/docs-src/*.md and website/docs-src/tr/*.md, plus the command and settings
-// reference generated from @task1/shared (so they always match the product) with examples from
+// reference generated from @botream/shared (so they always match the product) with examples from
 // architecture.md. The Turkish reference uses website/docs-src/tr/reference.json (English text →
 // Turkish); missing entries stay English.
 //
@@ -322,7 +322,7 @@ function renderMarkdown(markdown, up = '') {
   };
   renderer.code = ({ text, lang }) => {
     if (lang === 'figure') return renderFigure(text, { sourceDir, base: up, parseInline: (inline) => marked.parseInline(inline) });
-    const body = lang === 'botream' || lang === 'task1' ? highlightBotream(text) : escapeHtml(text);
+    const body = lang === 'botream' ? highlightBotream(text) : escapeHtml(text);
     return `<pre class="code"><code class="language-${escapeHtml(lang || 'text')}">${body}</code></pre>\n`;
   };
   renderer.blockquote = function ({ tokens }) {

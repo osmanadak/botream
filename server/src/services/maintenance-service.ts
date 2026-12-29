@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { splitEmails, type ExecutionDto, type RetentionResult } from '@task1/shared';
+import { splitEmails, type ExecutionDto, type RetentionResult } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';

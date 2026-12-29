@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, Input, InputNumber, Select, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { cronError, nextRunTimes } from '@task1/shared';
+import { cronError, nextRunTimes } from '@botream/shared';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { useSchedulerStatus } from '@/hooks/useSchedules';

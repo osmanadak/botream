@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button, Checkbox, Descriptions, Form, Input, InputNumber, Result, Steps, Typography } from 'antd';
 import { CheckCircleFilled, DatabaseOutlined, LoadingOutlined, UserOutlined } from '@ant-design/icons';
-import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput, PreparedDatabase } from '@task1/shared';
+import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput, PreparedDatabase } from '@botream/shared';
 import { BrandMark } from '@/components/Common/BrandMark';
 import { setupService } from '@/services/setupService';
 import { LanguageSelect } from '@/components/Common/LanguageSelect';
@@ -98,7 +98,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
   const fingerprint = (value: DatabaseConnectionInput) => JSON.stringify(value);
   const checkIsCurrent = usePrepared ? preparedCheck?.ok === true : check?.ok === true && checkedWith === fingerprint(connection());
   const activeCheck = usePrepared ? preparedCheck : check;
-  const existingUsers = checkIsCurrent && activeCheck !== null && activeCheck.hasTask1Data && activeCheck.userCount > 0;
+  const existingUsers = checkIsCurrent && activeCheck !== null && activeCheck.hasBotreamData && activeCheck.userCount > 0;
 
   const testConnection = async () => {
     await connectionForm.validateFields();
@@ -335,14 +335,14 @@ function DatabaseCheckAlert({ check }: { check: DatabaseCheck }) {
   if (!check.ok) return <Alert type="error" showIcon className="mb-4" message={t('Cannot connect')} description={check.message} />;
   return (
     <Alert
-      type={check.hasTask1Data ? 'warning' : 'success'}
+      type={check.hasBotreamData ? 'warning' : 'success'}
       showIcon
       className="mb-4"
       message={t('Connected to SQL Server {version}', { version: check.serverVersion })}
       description={
         !check.databaseExists
           ? t('The database does not exist yet; setup creates it.')
-          : check.hasTask1Data
+          : check.hasBotreamData
             ? check.userCount === 1
               ? t('This database already holds Botream data (1 user). It is updated and kept.')
               : t('This database already holds Botream data ({count} users). It is updated and kept.', { count: check.userCount })

@@ -13,7 +13,7 @@ import {
   type UpdateAgentRequest,
   agentModeOf,
   wakeTargetsOf,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { secretsMatch, sha256 } from '../utils/crypto.js';

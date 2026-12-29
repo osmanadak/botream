@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input, Segmented, Tooltip } from 'antd';
 import { SearchOutlined, VerticalAlignBottomOutlined } from '@ant-design/icons';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
-import type { ExecutionLogDto } from '@task1/shared';
+import type { ExecutionLogDto } from '@botream/shared';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 

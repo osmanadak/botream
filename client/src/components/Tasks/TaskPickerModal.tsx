@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Empty, Input, Modal, Skeleton } from 'antd';
 import { FolderOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { taskReferenceFor, type TaskSummaryDto } from '@task1/shared';
+import { taskReferenceFor, type TaskSummaryDto } from '@botream/shared';
 import { useFolders, useTaskList } from '@/hooks/useTasks';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

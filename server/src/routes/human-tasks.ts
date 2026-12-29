@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { completeHumanTaskRequestSchema, type HumanTaskDto } from '@task1/shared';
+import { completeHumanTaskRequestSchema, type HumanTaskDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { HumanTaskService } from '../services/human-task-service.js';
 import { parseOrThrow } from '../utils/errors.js';

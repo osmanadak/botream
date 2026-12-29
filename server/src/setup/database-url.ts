@@ -1,4 +1,4 @@
-import type { DatabaseConnection } from '@task1/shared';
+import type { DatabaseConnection } from '@botream/shared';
 
 /**
  * A Prisma SQL Server URL for the given connection. Values are wrapped in braces so `;` and `=`

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
+import { parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@botream/shared';
 import { buildSystemPrompt, buildUserPrompt, commandReference, extractCode, selectCommands } from '../../server/src/services/ai-prompt.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
@@ -59,7 +59,7 @@ describe('AI task generator', () => {
     await configure();
     answers.push(() =>
       Response.json({
-        choices: [{ message: { role: 'assistant', content: 'Here is the task:\n```task1\nlog --message:"Hello"\ndelay --seconds:1\n```\nDone.' } }],
+        choices: [{ message: { role: 'assistant', content: 'Here is the task:\n```botream\nlog --message:"Hello"\ndelay --seconds:1\n```\nDone.' } }],
         usage: { prompt_tokens: 7000, completion_tokens: 40, prompt_tokens_details: { cached_tokens: 4352 } },
       }),
     );
@@ -93,8 +93,8 @@ describe('AI task generator', () => {
   it('gives the repair round the reference of the commands the answer used, after the same start', async () => {
     await configure();
     answers.push(
-      reply('```task1\nexcel --action:frobnicate --session:Book\nwait --type:element --dompath:"#x"\n```'),
-      reply('```task1\nlog --message:x\n```'),
+      reply('```botream\nexcel --action:frobnicate --session:Book\nwait --type:element --dompath:"#x"\n```'),
+      reply('```botream\nlog --message:x\n```'),
     );
     await generate('developer', { prompt: 'Log x', mode: 'replace' });
     expect(calls).toHaveLength(2);
@@ -109,7 +109,7 @@ describe('AI task generator', () => {
   });
   it('sends the current code when appending and asks once to fix invalid code', async () => {
     await configure();
-    answers.push(reply('```\nlog --mesage:x\n```'), reply('```task1\nlog --message:x\n```'));
+    answers.push(reply('```\nlog --mesage:x\n```'), reply('```botream\nlog --message:x\n```'));
 
     const response = await generate('developer', { prompt: 'Log x', mode: 'append', currentCode: 'set --name:total --type:number --value:1' });
     expect(response.json<GenerateTaskResponse>()).toMatchObject({ code: 'log --message:x', problems: [] });
@@ -121,7 +121,7 @@ describe('AI task generator', () => {
   it('says so when the answer was cut off at the token limit, without a repair round', async () => {
     await configure();
     answers.push(() =>
-      Response.json({ choices: [{ finish_reason: 'length', message: { content: '```task1\ncomment --text:"Step 1"\nfolder --action:exists --path:C:\\R' } }] }),
+      Response.json({ choices: [{ finish_reason: 'length', message: { content: '```botream\ncomment --text:"Step 1"\nfolder --action:exists --path:C:\\R' } }] }),
     );
     const response = await generate('developer', { prompt: 'A long task' });
     const body = response.json<GenerateTaskResponse>();
@@ -176,8 +176,8 @@ describe('model parameters', () => {
     await configure();
     answers.push(
       rejection("Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."),
-      reply('```task1\nlog --message:"one"\n```'),
-      reply('```task1\nlog --message:"two"\n```'),
+      reply('```botream\nlog --message:"one"\n```'),
+      reply('```botream\nlog --message:"two"\n```'),
     );
     expect((await generate('developer', { prompt: 'Log one' })).json<GenerateTaskResponse>().code).toBe('log --message:"one"');
     const sent = calls.map((call) => call.body as unknown as Record<string, unknown>);
@@ -195,7 +195,7 @@ describe('model parameters', () => {
     await configure({ 'ai.model': 'o-reasoning' });
     answers.push(
       rejection("Unsupported value: 'temperature' does not support 0.2 with this model. Only the default (1) value is supported."),
-      reply('```task1\nlog --message:"ok"\n```'),
+      reply('```botream\nlog --message:"ok"\n```'),
     );
     expect((await generate('developer', { prompt: 'Log ok' })).statusCode).toBe(200);
     expect(calls[1]!.body as unknown as Record<string, unknown>).not.toHaveProperty('temperature');
@@ -232,8 +232,8 @@ describe('refining recordings', () => {
       'endstep',
     ].join('\n');
     answers.push(
-      reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#made-up"\n```\n- Invented a button'),
-      reply(`\`\`\`task1\n${good}\n\`\`\`\n- Grouped into a step\n- The search term is an input`),
+      reply('```botream\ncapture --browser:$page$ --action:click --dompath:"#made-up"\n```\n- Invented a button'),
+      reply(`\`\`\`botream\n${good}\n\`\`\`\n- Grouped into a step\n- The search term is an input`),
     );
 
     const response = await refine({ code: recorded, goal: 'Find a customer', existingVariables: ['page'] });
@@ -247,7 +247,7 @@ describe('refining recordings', () => {
 
   it('returns the problems when the model keeps inventing elements', async () => {
     await configure();
-    answers.push(reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#a"\n```'), reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#b"\n```'));
+    answers.push(reply('```botream\ncapture --browser:$page$ --action:click --dompath:"#a"\n```'), reply('```botream\ncapture --browser:$page$ --action:click --dompath:"#b"\n```'));
     const body = (await refine({ code: recorded })).json<RefineRecordingResponse>();
     expect(body.problems).toEqual(['capture uses an element that was not recorded: #b']);
     expect((await refine({ code: '' })).statusCode).toBe(400);
@@ -284,9 +284,9 @@ describe('AI prompts', () => {
   });
 
   it('extracts code from fenced and plain answers', () => {
-    expect(extractCode('Sure!\n```task1\r\nlog --message:a\r\n```\nBye')).toBe('log --message:a');
+    expect(extractCode('Sure!\n```botream\r\nlog --message:a\r\n```\nBye')).toBe('log --message:a');
     expect(extractCode('log --message:b\n')).toBe('log --message:b');
     // Cut off before the closing fence.
-    expect(extractCode('```task1\nlog --message:c\ndelay --sec')).toBe('log --message:c\ndelay --sec');
+    expect(extractCode('```botream\nlog --message:c\ndelay --sec')).toBe('log --message:c\ndelay --sec');
   });
 });

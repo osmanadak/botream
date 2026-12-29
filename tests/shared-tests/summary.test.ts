@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeCommand, type Command } from '@task1/shared';
+import { summarizeCommand, type Command } from '@botream/shared';
 
 const command = (type: string, params: Record<string, string>): Command => ({ id: 'x', type, params }) as Command;
 

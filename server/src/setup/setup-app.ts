@@ -5,7 +5,7 @@ import {
   type CompleteSetupResponse,
   type DatabaseCheck,
   type SetupStatus,
-} from '@task1/shared';
+} from '@botream/shared';
 import { errorHandlerPlugin } from '../plugins/error-handler.js';
 import { webAppPlugin } from '../plugins/web-app.js';
 import { AppError, parseOrThrow } from '../utils/errors.js';

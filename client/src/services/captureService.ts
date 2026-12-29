@@ -24,7 +24,7 @@ import {
   webExtractPreviewSchema,
   type WebExtractPreview,
   type WebExtractPreviewRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { httpClient } from './httpClient';
 
 /** What each capture kind returns: an element, or for `region` the marked screen area. */

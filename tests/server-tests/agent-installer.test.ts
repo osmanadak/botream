@@ -13,7 +13,7 @@ describe('agent installer download', () => {
   });
 
   it('finds the newest agent MSI by version and ignores other files', async () => {
-    dir = mkdtempSync(join(tmpdir(), 'task1-downloads-'));
+    dir = mkdtempSync(join(tmpdir(), 'botream-downloads-'));
     for (const name of ['Botream-Agent-0.9.0.msi', 'Botream-Agent-0.10.2.msi', 'Botream-Agent-0.10.10.msi', 'Botream-Server-9.0.0.msi', 'notes.txt']) {
       writeFileSync(join(dir, name), 'x'.repeat(5));
     }
@@ -21,7 +21,7 @@ describe('agent installer download', () => {
   });
 
   it('hashes the installer once per file version', async () => {
-    dir = mkdtempSync(join(tmpdir(), 'task1-downloads-'));
+    dir = mkdtempSync(join(tmpdir(), 'botream-downloads-'));
     writeFileSync(join(dir, 'Botream-Agent-1.0.0.msi'), 'abc');
     const hashes = new AgentInstallerHashes(dir);
     const installer = (await findAgentInstaller(dir))!;
@@ -34,6 +34,6 @@ describe('agent installer download', () => {
 
   it('offers nothing without a downloads folder', async () => {
     expect(await findAgentInstaller(null)).toBeNull();
-    expect(await findAgentInstaller(join(tmpdir(), 'task1-no-such-folder'))).toBeNull();
+    expect(await findAgentInstaller(join(tmpdir(), 'botream-no-such-folder'))).toBeNull();
   });
 });

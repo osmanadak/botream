@@ -23,7 +23,7 @@ import {
   type ItemSelectorOption,
   type WebExtractPreview,
   isBrowserUiElement,
-} from '@task1/shared';
+} from '@botream/shared';
 import { t } from '@/i18n';
 import { captureService } from '@/services/captureService';
 import { useEditorStore } from '@/store/editorStore';

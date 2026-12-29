@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { loginRequestSchema, type AuthResponse, type UserDto } from '@task1/shared';
+import { loginRequestSchema, type AuthResponse, type UserDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AuthService, ClientMeta, IssuedSession } from '../services/auth-service.js';
 import type { UserService } from '../services/user-service.js';

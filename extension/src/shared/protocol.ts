@@ -5,11 +5,11 @@
  * sides ignore message types they do not know.
  */
 
-/** Port of the Botream Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
+/** Port of the Botream Agent's local WebSocket (Botream.Agent.Hosting WebCaptureBridge.Port). */
 export const AGENT_PORT = 17311;
 export const AGENT_URL = `ws://127.0.0.1:${AGENT_PORT}/`;
 
-/** Same shape as webSelectorCandidateSchema in @task1/shared. */
+/** Same shape as webSelectorCandidateSchema in @botream/shared. */
 export interface SelectorCandidate {
   kind: 'id' | 'attribute' | 'text' | 'class' | 'csspath' | 'xpath' | 'domxpath';
   label: string;
@@ -17,7 +17,7 @@ export interface SelectorCandidate {
   unique: boolean;
 }
 
-/** Same shape as capturedWebElementSchema in @task1/shared. */
+/** Same shape as capturedWebElementSchema in @botream/shared. */
 export interface CapturedElement {
   selector: string;
   css: string;
@@ -33,7 +33,7 @@ export interface CapturedElement {
   screenshot?: CaptureScreenshot;
 }
 
-/** Same shape as captureScreenshotUploadSchema in @task1/shared. */
+/** Same shape as captureScreenshotUploadSchema in @botream/shared. */
 export interface CaptureScreenshot {
   image: string;
   width: number;
@@ -47,7 +47,7 @@ export interface PickedGeometry {
   viewport: { width: number; height: number };
 }
 
-/** Same shape as recordedStepSchema in @task1/shared: one thing the user did while recording. */
+/** Same shape as recordedStepSchema in @botream/shared: one thing the user did while recording. */
 export interface RecordedStep {
   action: 'open' | 'navigate' | 'click' | 'doubleclick' | 'rightclick' | 'settext' | 'select' | 'check' | 'uncheck' | 'submit' | 'keys' | 'scroll';
   source?: 'web';

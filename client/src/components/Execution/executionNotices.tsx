@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { App } from 'antd';
-import type { ExecutionDto } from '@task1/shared';
+import type { ExecutionDto } from '@botream/shared';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 

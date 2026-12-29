@@ -1,5 +1,5 @@
 /**
- * Keyboard events as `sendkeys` text (see dsl/keys.ts in @task1/shared): special keys and
+ * Keyboard events as `sendkeys` text (see dsl/keys.ts in @botream/shared): special keys and
  * shortcuts in brackets ([TAB], [CTRL+S], [SHIFT+TAB]), typed characters as they are, `[[` for a
  * literal `[`.
  */

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { App, Form, Input, Modal, Radio, Select, Switch, Tag } from 'antd';
-import type { ScheduleDto } from '@task1/shared';
+import type { ScheduleDto } from '@botream/shared';
 import { useAgentGroups } from '@/hooks/useAdmin';
 import { useAgents } from '@/hooks/useExecutions';
 import { useScheduleMutations } from '@/hooks/useSchedules';

@@ -89,9 +89,9 @@ const shutdown = async (signal: string): Promise<void> => {
 };
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
-// Windows has no SIGTERM for a child process: the service host (Task1.ServerHost) asks for a
+// Windows has no SIGTERM for a child process: the service host (Botream.ServerHost) asks for a
 // clean stop by closing our standard input.
-if (process.env.TASK1_STDIN_SHUTDOWN === '1') {
+if (process.env.BOTREAM_STDIN_SHUTDOWN === '1') {
   process.stdin.resume();
   process.stdin.once('end', () => void shutdown('service stop'));
 }

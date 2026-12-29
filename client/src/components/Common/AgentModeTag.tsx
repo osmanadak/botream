@@ -1,5 +1,5 @@
 import { Tag, Tooltip } from 'antd';
-import type { AgentMode } from '@task1/shared';
+import type { AgentMode } from '@botream/shared';
 import { t } from '@/i18n';
 
 /** Why each mode matters: only robots run schedules and triggers. */

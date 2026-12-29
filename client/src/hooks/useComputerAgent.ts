@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { AgentDto } from '@task1/shared';
+import type { AgentDto } from '@botream/shared';
 import { useAuthStore } from '@/store/authStore';
 
 const STORAGE_KEY = 'botream.computerAgent';

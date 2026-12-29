@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHumanTaskValues, formatHumanTaskFields, parseDsl, parseHumanTaskFields, validateCommands } from '@task1/shared';
+import { checkHumanTaskValues, formatHumanTaskFields, parseDsl, parseHumanTaskFields, validateCommands } from '@botream/shared';
 
 describe('human task forms', () => {
   it('reads --fields with types, choices, required and read-only fields', () => {

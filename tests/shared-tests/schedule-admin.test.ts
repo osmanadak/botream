@@ -9,7 +9,7 @@ import {
   splitEmails,
   updateAgentRequestSchema,
   vaultPermissionInputSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 
 describe('cron', () => {
   it('accepts five-field expressions and explains what is wrong otherwise', () => {

@@ -19,7 +19,7 @@ model Role {
   id              Int      @id @default(autoincrement())
   name            String   @unique @db.NVarChar(50)
   description     String?  @db.NVarChar(255)
-  /// JSON array of permission keys (@task1/shared PERMISSIONS); ignored for the system role, which has them all.
+  /// JSON array of permission keys (@botream/shared PERMISSIONS); ignored for the system role, which has them all.
   permissionsJson String   @default("[]") @db.NVarChar(Max)
   /// The built-in Admin role: every permission, cannot be renamed, changed or deleted.
   isSystem        Boolean  @default(false)
@@ -753,7 +753,7 @@ model GlobalValue {
   @@index([updatedById])
 }
 
-/// Starts a task when something happens (see trigger-schemas in @task1/shared): a file appears in a
+/// Starts a task when something happens (see trigger-schemas in @botream/shared): a file appears in a
 /// folder or a mail arrives (watched by the agent, which then runs the task), an outside system
 /// calls the webhook, or someone presses a key combination on the agent machine.
 model Trigger {

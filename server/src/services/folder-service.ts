@@ -1,4 +1,4 @@
-import type { CreateFolderRequest, FolderDto, TaskWorkspace, UpdateFolderRequest } from '@task1/shared';
+import type { CreateFolderRequest, FolderDto, TaskWorkspace, UpdateFolderRequest } from '@botream/shared';
 import type { Prisma, PrismaClient, TaskFolder } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';

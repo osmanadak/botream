@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <!-- The signature format the agent checks, from the agent itself. -->
-    <Compile Include="..\..\agent\src\Task1.Agent\Updates\UpdatePackageSignature.cs" Link="UpdatePackageSignature.cs" />
+    <Compile Include="..\..\agent\src\Botream.Agent\Updates\UpdatePackageSignature.cs" Link="UpdatePackageSignature.cs" />
   </ItemGroup>
 
   <ItemGroup>

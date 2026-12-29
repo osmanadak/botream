@@ -12,7 +12,7 @@ import type {
   PerformanceValue,
   performanceQuerySchema,
   SaveBusinessUnitRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';

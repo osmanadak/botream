@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { App, Button, Card, Empty, Input, Space, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { DeleteOutlined, EditOutlined, GlobalOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { humanizeIdentifier, type GlobalValueDto } from '@task1/shared';
+import { humanizeIdentifier, type GlobalValueDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { GlobalValueFormModal } from '@/components/GlobalValues/GlobalValueFormModal';
 import { describeValue } from '@/components/Variables/values/valueModel';

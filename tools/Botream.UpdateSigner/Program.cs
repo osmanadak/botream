@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Botream.UpdateSigner;
-using Task1.Agent.Updates;
+using Botream.Agent.Updates;
 
 // Botream Update Signer: signs agent installers on the build machine (installer\build-agent.ps1 runs
 // `sign`). The private key stays with this Windows user (%LOCALAPPDATA%\Botream Build, DPAPI).

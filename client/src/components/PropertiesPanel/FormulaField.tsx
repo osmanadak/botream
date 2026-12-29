@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Tooltip, type InputRef } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
-import { validateFormula, type DeclaredVariable } from '@task1/shared';
+import { validateFormula, type DeclaredVariable } from '@botream/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { FormulaBuilderModal } from './FormulaBuilderModal';

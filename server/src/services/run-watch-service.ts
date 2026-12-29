@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { splitEmails, type ExecutionDto } from '@task1/shared';
+import { splitEmails, type ExecutionDto } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ExecutionService } from './execution-service.js';
 import type { MailService } from './mail-service.js';

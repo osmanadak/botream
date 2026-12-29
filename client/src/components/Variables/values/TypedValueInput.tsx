@@ -10,7 +10,7 @@ import {
   parseListLiteral,
   type DeclaredVariable,
   type VariableType,
-} from '@task1/shared';
+} from '@botream/shared';
 import { VariablePickerModal } from '@/components/PropertiesPanel/VariablePickerModal';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { App, Form, Input, InputNumber, Modal } from 'antd';
-import type { WorkQueueDto } from '@task1/shared';
+import type { WorkQueueDto } from '@botream/shared';
 import { useQueueMutations } from '@/hooks/useQueues';
 import { getErrorMessage } from '@/utils/apiError';
 import { t } from '@/i18n';

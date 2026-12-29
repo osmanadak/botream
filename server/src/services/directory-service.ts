@@ -1,5 +1,5 @@
 import { Client, InvalidCredentialsError } from 'ldapts';
-import type { DirectoryTestResult } from '@task1/shared';
+import type { DirectoryTestResult } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { sortedRoleNames } from './access-service.js';
 import type { SettingsService } from './settings-service.js';

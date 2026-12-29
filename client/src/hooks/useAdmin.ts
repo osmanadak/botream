@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type SaveRoleRequest, type UpdateAgentAccessRequest, type UpdateAgentRequest, type UpdateRoleRequest } from '@task1/shared';
+import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type SaveRoleRequest, type UpdateAgentAccessRequest, type UpdateAgentRequest, type UpdateRoleRequest } from '@botream/shared';
 import { adminService } from '@/services/adminService';
 import { getMonitorSocket } from '@/services/monitorSocket';
 import { refreshCurrentUser } from './useUsers';

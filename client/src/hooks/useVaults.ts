@@ -7,7 +7,7 @@ import type {
   TestCyberArkCredentialRequest,
   UpdateCredentialRequest,
   UpdateVaultRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import { vaultService } from '@/services/vaultService';
 
 export const vaultKeys = {

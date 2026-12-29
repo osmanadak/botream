@@ -8,7 +8,7 @@ import {
   validateCommands,
   withBrowserUiCapturesAsDesktop,
   type Command,
-} from '@task1/shared';
+} from '@botream/shared';
 
 function commands(source: string): Command[] {
   const result = parseDsl(source);

@@ -1,4 +1,4 @@
-import { cronError } from '@task1/shared';
+import { cronError } from '@botream/shared';
 import { getLocale, t } from '@/i18n';
 
 /** A day of the week (0 = Sunday … 6 = Saturday, 7 = Sunday too) in the app's language. */
@@ -14,7 +14,7 @@ function time(hour: string, minute: string): string {
 const isNumber = (field: string) => /^\d+$/.test(field);
 
 /**
- * The schedule in words, in the app's language. Mirrors `describeCron` from @task1/shared (which
+ * The schedule in words, in the app's language. Mirrors `describeCron` from @botream/shared (which
  * stays English for the server): the common shapes, "Custom schedule" for anything else.
  */
 export function describeSchedule(expression: string): string {

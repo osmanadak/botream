@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Modal, Select, Spin } from 'antd';
 import { LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
-import { describeRecording, findNode, referenceTo, referencedName, type Command, type RecordedWindow } from '@task1/shared';
+import { describeRecording, findNode, referenceTo, referencedName, type Command, type RecordedWindow } from '@botream/shared';
 import { captureWindowFor, existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
 import { useAgents } from '@/hooks/useExecutions';
 import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Card, Drawer, Dropdown, Result, Segmented, Skeleton, Space, Tag, Tooltip } from 'antd';
 import { DownOutlined, EditOutlined, FilePdfOutlined, FileTextOutlined, FolderOutlined, SaveOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import type { DocumentationLanguage, DocumentationSource, TaskDocumentationDto } from '@task1/shared';
+import type { DocumentationLanguage, DocumentationSource, TaskDocumentationDto } from '@botream/shared';
 import { useSaveTaskDocumentation, useTaskDocumentation } from '@/hooks/useTaskDocumentation';
 import { getLanguage, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';

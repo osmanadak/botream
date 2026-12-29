@@ -1,6 +1,6 @@
 import { App, Button, Tooltip } from 'antd';
 import { MedicineBoxOutlined } from '@ant-design/icons';
-import { applyHealedProperties, isBrowserUiCapture, parseElementProperties, propertyLabel, type Command, type HealingSuggestion } from '@task1/shared';
+import { applyHealedProperties, isBrowserUiCapture, parseElementProperties, propertyLabel, type Command, type HealingSuggestion } from '@botream/shared';
 import { editorActions } from '@/components/Editor/editorActions';
 import { useResolveHealing } from '@/hooks/useHealings';
 import { getLocale, t } from '@/i18n';

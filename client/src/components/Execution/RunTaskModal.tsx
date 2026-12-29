@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Alert, App, Checkbox, Form, Input, Modal, Select, Tag } from 'antd';
-import { findNode, summarizeCommand, type AgentDto, type Command, type ExecutionDto, type TaskDetailDto } from '@task1/shared';
+import { findNode, summarizeCommand, type AgentDto, type Command, type ExecutionDto, type TaskDetailDto } from '@botream/shared';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
 import { useAuthStore } from '@/store/authStore';

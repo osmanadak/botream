@@ -20,8 +20,8 @@ export default defineConfig({
       { find: /^@\//, replacement: `${SRC_DIR}/` },
       { find: /^monaco-editor-esm\/(.*\.css)$/, replacement: `${MONACO_ESM_DIR}/$1` },
     ],
-    // Consume @task1/shared directly from TypeScript source (no prebuild needed).
-    conditions: ['@task1/source', ...defaultClientConditions],
+    // Consume @botream/shared directly from TypeScript source (no prebuild needed).
+    conditions: ['@botream/source', ...defaultClientConditions],
   },
   build: {
     rollupOptions: {

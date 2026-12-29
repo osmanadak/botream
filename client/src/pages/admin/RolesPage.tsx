@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, App, Button, Card, Checkbox, Drawer, Empty, Form, Input, Select, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { CheckCircleFilled, DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
-import { PERMISSION_GROUPS, PERMISSIONS, type Permission, type PermissionGroup, type RoleDto } from '@task1/shared';
+import { PERMISSION_GROUPS, PERMISSIONS, type Permission, type PermissionGroup, type RoleDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { UserAvatar } from '@/components/Common/UserAvatar';
 import { RoleBadge } from '@/components/Users/RoleBadge';

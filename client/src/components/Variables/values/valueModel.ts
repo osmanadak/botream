@@ -5,7 +5,7 @@ import {
   parseListLiteral,
   type JsonScalar,
   type VariableType,
-} from '@task1/shared';
+} from '@botream/shared';
 import { getLanguage, t } from '@/i18n';
 
 /** Display names of the variable types (the values stay the DSL's: string, datatable…). */

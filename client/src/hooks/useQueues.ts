@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AddWorkItem, CreateWorkQueueRequest, ListWorkItemsQuery, UpdateWorkQueueRequest } from '@task1/shared';
+import type { AddWorkItem, CreateWorkQueueRequest, ListWorkItemsQuery, UpdateWorkQueueRequest } from '@botream/shared';
 import { queueService } from '@/services/queueService';
 
 const queuesKey = ['queues'] as const;

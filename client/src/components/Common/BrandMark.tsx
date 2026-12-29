@@ -1,4 +1,4 @@
-import { APP_NAME } from '@task1/shared';
+import { APP_NAME } from '@botream/shared';
 
 interface BrandMarkProps {
   /** Show the product name next to the mark. */

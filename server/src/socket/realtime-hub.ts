@@ -1,5 +1,5 @@
 import type { Namespace, Socket } from 'socket.io';
-import { MONITOR_EVENTS } from '@task1/shared';
+import { MONITOR_EVENTS } from '@botream/shared';
 
 /**
  * The seam between services and Socket.io: services push to agents and to watching browsers

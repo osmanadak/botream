@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { App, Button, Card, Empty, Space, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { DeleteOutlined, EditOutlined, OrderedListOutlined, PlusOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { QUEUE_SLA_DAYS, type WorkQueueDto } from '@task1/shared';
+import { QUEUE_SLA_DAYS, type WorkQueueDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { QueueFormModal } from '@/components/Queues/QueueFormModal';
 import { WorkItemsDrawer } from '@/components/Queues/WorkItemsDrawer';

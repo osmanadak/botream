@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Card, Empty, Segmented, Select, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { CloudOutlined, LaptopOutlined } from '@ant-design/icons';
-import { isCommandName, SELECTOR_STATUSES, type SelectorHealthItem, type SelectorStatus } from '@task1/shared';
+import { isCommandName, SELECTOR_STATUSES, type SelectorHealthItem, type SelectorStatus } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { SelectorStatusTag, similarity } from '@/components/SelectorHealth/selectorStatus';

@@ -10,7 +10,7 @@ import {
   PlayCircleOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import type { AgentDto, ExecutionDto } from '@task1/shared';
+import type { AgentDto, ExecutionDto } from '@botream/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import type { RunsChartPoint } from '@/components/Dashboard/RunsChart';
 import { SelectorHealthCard } from '@/components/Dashboard/SelectorHealthCard';

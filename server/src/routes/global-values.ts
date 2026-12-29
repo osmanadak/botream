@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createGlobalValueRequestSchema, updateGlobalValueRequestSchema, type GlobalValueDto } from '@task1/shared';
+import { createGlobalValueRequestSchema, updateGlobalValueRequestSchema, type GlobalValueDto } from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { GlobalValueService } from '../services/global-value-service.js';
 import { parseOrThrow } from '../utils/errors.js';

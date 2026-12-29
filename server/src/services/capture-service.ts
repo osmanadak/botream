@@ -32,7 +32,7 @@ import {
   webExtractPreviewSchema,
   type WebExtractPreview,
   type WebExtractPreviewRequest,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';

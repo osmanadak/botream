@@ -11,7 +11,7 @@ import {
   type ExecutionFailureDto,
   type ExecutionLogDto,
   type FailureAnalysis,
-} from '@task1/shared';
+} from '@botream/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { DashboardService } from '../services/dashboard-service.js';
 import type { ExecutionService } from '../services/execution-service.js';

@@ -6,7 +6,7 @@ import {
   type ScheduleDto,
   type createScheduleRequestSchema,
   type updateScheduleRequestSchema,
-} from '@task1/shared';
+} from '@botream/shared';
 import type { z } from 'zod';
 import type { Prisma, PrismaClient, Schedule } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';

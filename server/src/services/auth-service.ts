@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import type { AuthResponse, LoginRequest } from '@task1/shared';
+import type { AuthResponse, LoginRequest } from '@botream/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { generateOpaqueToken, sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';

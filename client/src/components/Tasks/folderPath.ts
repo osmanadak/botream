@@ -1,4 +1,4 @@
-import type { FolderDto } from '@task1/shared';
+import type { FolderDto } from '@botream/shared';
 
 /** "Finance / Invoices / 2026" for a folder id; null for no folder (or an unknown one). */
 export function folderPath(folders: readonly FolderDto[], id: number | null): string | null {

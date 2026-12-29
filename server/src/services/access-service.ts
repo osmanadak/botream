@@ -1,4 +1,4 @@
-import { ADMIN_ROLE_NAME, PERMISSIONS, isPermission, type Permission } from '@task1/shared';
+import { ADMIN_ROLE_NAME, PERMISSIONS, isPermission, type Permission } from '@botream/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { AuthUser } from '../utils/jwt.js';
 

@@ -88,7 +88,7 @@
       <ComponentRef Id="DataFolder" />
     </Feature>
 
-    <!-- Custom actions (installer/Task1.Agent.Setup). -->
+    <!-- Custom actions (installer/Botream.Agent.Setup). -->
     <Binary Id="SetupCA" SourceFile="$(var.CaDll)" />
     <CustomAction Id="ReadExistingSettings" BinaryRef="SetupCA" DllEntry="ReadExistingSettings" Execute="immediate" Return="check" />
     <CustomAction Id="CheckServer" BinaryRef="SetupCA" DllEntry="CheckServer" Execute="immediate" Return="check" />
@@ -197,7 +197,7 @@
 
   <Fragment>
     <UI>
-      <TextStyle Id="Task1_Font_Note" FaceName="Segoe UI" Size="8" Italic="yes" />
+      <TextStyle Id="Botream_Font_Note" FaceName="Segoe UI" Size="8" Italic="yes" />
 
       <!-- Server address and registration token; Next tests them. -->
       <Dialog Id="ServerDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
@@ -318,7 +318,7 @@
                  HideCondition="NOT (AUTOLOGONENABLED = &quot;1&quot; AND WASROBOT = &quot;1&quot;)" ShowCondition="AUTOLOGONENABLED = &quot;1&quot; AND WASROBOT = &quot;1&quot;" />
 
         <Control Id="Note" Type="Text" X="20" Y="180" Width="330" Height="40" NoPrefix="yes"
-                 Text="{\Task1_Font_Note}Whoever can reach this machine's screen gets this account's desktop. Keep robot machines locked away, or use them only over Remote Desktop; when a Remote Desktop session ends, the agent moves the desktop back to the console." />
+                 Text="{\Botream_Font_Note}Whoever can reach this machine's screen gets this account's desktop. Keep robot machines locked away, or use them only over Remote Desktop; when a Remote Desktop session ends, the agent moves the desktop back to the console." />
       </Dialog>
 
       <!-- The outcome of a check, shown over the page. -->

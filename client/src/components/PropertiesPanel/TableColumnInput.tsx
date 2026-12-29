@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { AutoComplete, Select } from 'antd';
-import { findNode, splitColumnList, variableParts, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { findNode, splitColumnList, variableParts, type DeclaredVariable, type ParamDefinition } from '@botream/shared';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 

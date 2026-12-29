@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desktopTechnologyNeedingNewAgent, parseDsl, serializeDsl, startWebCaptureRequestSchema, validateCommands } from '@task1/shared';
+import { desktopTechnologyNeedingNewAgent, parseDsl, serializeDsl, startWebCaptureRequestSchema, validateCommands } from '@botream/shared';
 
 const parse = (source: string) => parseDsl(source).commands;
 

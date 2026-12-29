@@ -1,5 +1,5 @@
 {
-  "name": "task1",
+  "name": "botream",
   "version": "1.0.1",
   "license": "Apache-2.0",
   "private": true,
@@ -10,24 +10,23 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @task1/server --filter @task1/client dev",
+    "dev": "pnpm --parallel --filter @botream/server --filter @botream/client dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r --if-present test",
-    "test:coverage": "pnpm --filter @task1/shared-tests --filter @task1/server-tests test:coverage",
+    "test:coverage": "pnpm --filter @botream/shared-tests --filter @botream/server-tests test:coverage",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "test:agent": "dotnet test agent/Task1.Agent.sln",
+    "test:agent": "dotnet test agent/Botream.Agent.sln",
     "agent:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-dev-agent.ps1",
     "i18n:check": "node scripts/check-translations.mjs",
     "docs:pdf":"node scripts/build-install-guide.mjs",
     "docs:shots": "node scripts/build-if-stale.mjs packages/shared dist/index.js && node scripts/build-if-stale.mjs extension dist/popup.html && playwright test -c e2e/playwright.docs.config.ts",
     "site:downloads": "node scripts/publish-site-downloads.mjs",
-    "site:en": "node scripts/build-site-en.mjs",
-    "docs:site": "pnpm --filter @task1/shared build && node scripts/build-docs-site.mjs",
-    "explore:eval": "pnpm --filter @task1/shared build && node scripts/explore-eval.mjs",
+    "docs:site": "pnpm --filter @botream/shared build && node scripts/build-docs-site.mjs",
+    "explore:eval": "pnpm --filter @botream/shared build && node scripts/explore-eval.mjs",
     "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"
   },
   "devDependencies": {

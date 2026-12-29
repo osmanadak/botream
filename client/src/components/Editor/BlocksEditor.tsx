@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ClipboardEvent, type KeyboardEvent } f
 import { useDroppable } from '@dnd-kit/core';
 import { Alert, App, Button } from 'antd';
 import { AimOutlined, AppstoreAddOutlined, AppstoreOutlined, BugOutlined, DragOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { validateCommands, type DslDiagnostic } from '@task1/shared';
+import { validateCommands, type DslDiagnostic } from '@botream/shared';
 import { t } from '@/i18n';
 import { useCommandSelectorHealth } from '@/hooks/useSelectorHealth';
 import { useEditorDialogsStore } from '@/store/editorDialogsStore';
