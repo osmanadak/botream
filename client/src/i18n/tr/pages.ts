@@ -139,6 +139,7 @@ const tr: Record<string, string> = {
   'It goes on when you click Resume here or Run in the progress window on {agent}.':
     'Buradan Sürdür’e veya {agent} üzerindeki ilerleme penceresinde Çalıştır’a tıkladığınızda devam eder.',
   Started: 'Başlangıç',
+  'Run started': 'Başladı',
   'Waiting for the agent': 'Ajan bekleniyor',
   Duration: 'Süre',
   'Started by': 'Başlatan',

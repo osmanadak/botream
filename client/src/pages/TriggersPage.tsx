@@ -12,7 +12,7 @@ import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
 
 const LAST_STATUS: Record<NonNullable<TriggerDto['lastStatus']>, { color: string; label: string }> = {
-  Started: { color: 'success', label: t('Started') },
+  Started: { color: 'success', label: t('Run started') },
   Queued: { color: 'processing', label: t('Waiting for an agent') },
   Failed: { color: 'error', label: t('Problem') },
 };

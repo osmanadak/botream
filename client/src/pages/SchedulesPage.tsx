@@ -12,7 +12,7 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format';
 import { describeSchedule } from '@/utils/schedule';
 
 const LAST_STATUS: Record<NonNullable<ScheduleDto['lastStatus']>, { color: string; label: string }> = {
-  Started: { color: 'success', label: t('Started') },
+  Started: { color: 'success', label: t('Run started') },
   Skipped: { color: 'warning', label: t('Skipped') },
   Failed: { color: 'error', label: t('Failed') },
   Waiting: { color: 'processing', label: t('Waiting for an agent') },
