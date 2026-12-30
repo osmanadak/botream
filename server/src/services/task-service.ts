@@ -269,7 +269,8 @@ export class TaskService {
 
   /**
    * Deletes a task with all its versions and local copies. Tasks with execution history or
-   * schedules cannot be deleted, nor tasks someone else has pulled.
+   * schedules cannot be deleted, nor tasks someone else has pulled. The test runs of a task that
+   * was never pushed do not count: they are deleted with it.
    */
   async delete(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
     const task = await this.getOrThrow(id, actor);
@@ -283,7 +284,10 @@ export class TaskService {
     if (executions > 0 || schedules > 0) {
       throw AppError.conflict('This task has execution history or schedules and cannot be deleted');
     }
-    await this.prisma.$transaction((tx) => this.deleteTask(tx, id));
+    await this.prisma.$transaction(async (tx) => {
+      if (task.currentVersionId === null) await tx.execution.deleteMany({ where: { taskId: id, isLocal: true } });
+      await this.deleteTask(tx, id);
+    });
     await this.audit.record({
       userId: actor.id,
       action: AUDIT_ACTIONS.taskDelete,

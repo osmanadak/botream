@@ -55,10 +55,10 @@
   header.nav.scrolled { border-bottom-color: var(--line); }
   .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
   .nav-logo img { height: 34px; width: auto; }
-  .nav-links { display: flex; gap: 28px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .nav-links { display: flex; gap: 24px; font-size: 15px; font-weight: 500; color: var(--muted); }
   .nav-links a:hover { color: var(--ink); }
   .nav-links a, .nav .btn { white-space: nowrap; }
-  @media (max-width: 1180px) and (min-width: 901px) { .nav-inner { gap: 16px; } .nav-links { gap: 16px; font-size: 14px; } .nav-logo img { height: 30px; } }
+  @media (max-width: 1220px) and (min-width: 901px) { .nav-inner { gap: 16px; } .nav-links { gap: 16px; font-size: 14px; } .nav-logo img { height: 30px; } }
   .nav-actions { display: flex; align-items: center; gap: 12px; }
   .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .lang button { border: 0; background: var(--white); color: var(--muted); font: 600 12px 'Inter', sans-serif; padding: 6px 10px; cursor: pointer; }
@@ -66,7 +66,8 @@
   .nav-github { display: inline-flex; color: var(--muted); }
   .nav-github:hover { color: var(--ink); }
   .nav-logo { flex-shrink: 0; }
-  @media (max-width: 1020px) and (min-width: 901px) { .nav-github { display: none; } .nav-links { gap: 11px; } .nav-inner { gap: 12px; } .nav-logo img { height: 26px; } }
+  @media (max-width: 1070px) and (min-width: 901px) { .nav-github { display: none; } .nav-links { gap: 11px; } .nav-inner { gap: 12px; } .nav-logo img { height: 26px; } }
+  @media (max-width: 950px) and (min-width: 901px) { .nav-links { gap: 9px; font-size: 13px; } .nav-inner { gap: 10px; } header.nav .nav-actions .btn { padding: 8px 11px; font-size: 13px; } }
   .nav-github svg { width: 22px; height: 22px; }
   .nav .btn { padding: 9px 16px; font-size: 14px; }
   .nav-toggle { display: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--white); color: var(--ink); cursor: pointer; align-items: center; justify-content: center; padding: 0; }
@@ -343,6 +344,7 @@
       <a href="#download" data-i18n="nav.download">İndir</a>
       <a href="#faq" data-i18n="nav.faq">SSS</a>
       <a href="docs/tr/" data-i18n="nav.docs" data-docs-link>Dokümantasyon</a>
+      <a href="tutorials/" data-i18n="nav.tutorials">Dersler</a>
     </nav>
     <div class="nav-actions">
       <a href="https://github.com/osmanadak/botream" class="nav-github" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
@@ -826,7 +828,7 @@
   };
 
   const EN = {
-    'nav.how': 'How it works', 'nav.features': 'Features', 'nav.value': 'Value', 'nav.security': 'Security', 'nav.faq': 'FAQ', 'nav.docs': 'Docs',
+    'nav.how': 'How it works', 'nav.features': 'Features', 'nav.value': 'Value', 'nav.security': 'Security', 'nav.faq': 'FAQ', 'nav.docs': 'Docs', 'nav.tutorials': 'Tutorials',
     'cta.demo': 'Contact us', 'cta.how': 'See how it works',
     'hero.eyebrow': 'On-premise robotic process automation',
     'hero.title': 'Leave repetitive work to <em>robots</em>.',

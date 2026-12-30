@@ -30,6 +30,7 @@ const UI = {
     docs: 'Docs',
     search: 'Search the docs',
     website: 'Website',
+    tutorials: 'Tutorials',
     onThisPage: 'On this page',
     previous: 'Previous',
     next: 'Next',
@@ -78,6 +79,7 @@ const UI = {
     docs: 'Dokümanlar',
     search: 'Belgelerde ara',
     website: 'Web sitesi',
+    tutorials: 'Dersler',
     onThisPage: 'Bu sayfada',
     previous: 'Önceki',
     next: 'Sonraki',
@@ -593,12 +595,13 @@ function buildLanguage(lang) {
     <input id="search" type="search" placeholder="${ui.search}   ( / )" autocomplete="off" aria-label="${ui.search}">
     <div id="search-results" class="search-results" hidden></div>
   </div>
+  <a class="site-link" href="${up}../tutorials/">${ui.tutorials}</a>
   <a class="site-link" href="${up}../">${ui.website}</a>
   <a class="lang-link" href="${otherHref(slug)}" hreflang="${otherLang}" lang="${otherLang}">${ui.otherLanguage}</a>
   <span class="version">v${version}</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="${ui.docs}"><a class="nav-site" href="${up}../">← ${ui.website}</a>${navHtml(slug)}</nav>
+  <nav class="sidebar" aria-label="${ui.docs}"><a class="nav-site" href="${up}../">← ${ui.website}</a><a class="nav-site" href="${up}../tutorials/">${ui.tutorials}</a>${navHtml(slug)}</nav>
   <main class="content">
     <article>
       <h1>${escapeHtml(page.title)}</h1>

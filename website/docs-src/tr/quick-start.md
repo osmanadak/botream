@@ -59,16 +59,16 @@ Görev bir web sayfası açar, başlığını okur, günlüğe yazar ve bir mesa
 ### Tarayıcıyı açın {#open-the-browser}
 
 1. **COMMANDS** içinde `browser` araması yapın ve **Browser** öğesine tıklayın (veya göreve sürükleyin).
-2. **PROPERTIES** içinde **Action** değerini `open`, **URL** değerini `https://example.com` ve **Output** değerini `page` olarak ayarlayın.
+2. **PROPERTIES** içinde **Action** değerini `open`, **URL** değerini `https://www.iana.org/help/example-domains` ve **Output** değerini `page` olarak ayarlayın.
 
 **Output** değişkeni `page`, sonraki komutların bu tarayıcıya başvurma yoludur.
 
 ### Başlığı Capture ile okuyun {#read-the-heading-with-capture}
 
-1. Bilgisayarınızda bir Chrome sekmesinde `https://example.com` adresini açın. Capture, elementi görevin açtığı tarayıcıda değil, kendi tarayıcınızda seçer.
+1. Bilgisayarınızda bir Chrome sekmesinde `https://www.iana.org/help/example-domains` adresini açın. Capture, elementi görevin açtığı tarayıcıda değil, kendi tarayıcınızda seçer.
 2. Bir **Capture** komutu ekleyin. **Action** değerini `gettext`, **Browser** değerini `$page$` ve **Output** değerini `heading` olarak ayarlayın.
 3. **Selector** yanındaki **Capture** düğmesine tıklayın. İletişim kutusunda **Switch to Chrome and click the element** yazar.
-4. Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; **Example Domain** başlığına tıklayın. Tıklama sayfaya ulaşmaz; **Esc** yakalamanın iptal edilip edilmeyeceğini sorar.
+4. Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; **Example Domains** başlığına tıklayın. Tıklama sayfaya ulaşmaz; **Esc** yakalamanın iptal edilip edilmeyeceğini sorar.
 5. Düzenleyiciye döndüğünüzde, elementi bulmanın birden fazla yolu bulunduysa birini seçin (ilki **Recommended** olarak işaretlidir) ve **Use selected** düğmesine tıklayın.
 
 **Selector** artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son yakalama yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçilidir.
@@ -87,7 +87,7 @@ Değişken eklemek için bir alana `$` yazın veya alanın değişken düğmesin
 Görevi görev dilinde görmek için orta paneli **Code** görünümüne geçirin. Görevi blok blok oluşturmak yerine buraya yazabilir veya yapıştırabilirsiniz:
 
 ```botream
-browser --action:open --url:"https://example.com" --output:page
+browser --action:open --url:"https://www.iana.org/help/example-domains" --output:page
 capture --browser:$page$ --action:gettext --dompath:"//h1" --output:heading
 log --message:"The heading is: $heading$"
 messagebox --title:"Quick start" --message:"The page heading is: $heading$"
@@ -108,7 +108,7 @@ Kaydetme yalnızca yerel kopyanıza yazar; sürüm oluşturmaz. Zorunlu bir alan
 
 Görev çalışırken sayfada ajanın adı ve geçen süreyle birlikte **Running Quick start** gösterilir. Ajan bilgisayarında:
 
-- bir tarayıcı `https://example.com` adresini açar,
+- bir tarayıcı `https://www.iana.org/help/example-domains` adresini açar,
 - küçük bir ilerleme paneli o anki komutu gösterir,
 - mesaj kutusu görünür. **Çalıştırma, siz OK düğmesine tıklayana kadar bekler**; bu nedenle mesaj kutusuna geçip onaylayın.
 

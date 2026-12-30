@@ -43,7 +43,7 @@ afterEach(() => {
   for (const socket of sockets.splice(0)) socket.disconnect();
 });
 
-function call(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) {
+function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) {
   return app.inject({ method, url, headers: bearer(token), ...(payload ? { payload } : {}) });
 }
 
@@ -343,6 +343,14 @@ describe('agents and executions', () => {
 
     // A task never pushed runs only locally.
     expect((await call('POST', '/api/executions', { taskId: draftOnly.id })).statusCode).toBe(400);
+
+    // Its test runs do not keep it from being deleted: they go with it.
+    const testRun = await call('POST', '/api/executions', { taskId: draftOnly.id, workspace: 'local' });
+    await waitForStatus(testRun.json<ExecutionDto>().id, 'Completed');
+    expect((await call('DELETE', `/api/tasks/${draftOnly.id}`)).statusCode).toBe(204);
+    expect(await app.prisma.execution.count({ where: { taskId: draftOnly.id } })).toBe(0);
+    // The history of a public task still protects it.
+    expect((await call('DELETE', `/api/tasks/${parent.id}`)).statusCode).toBe(409);
   });
 
   it('resolves runtask names per folder and sends the called tasks under their path', async () => {

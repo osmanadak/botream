@@ -1,4 +1,4 @@
-# Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}
+# Gelen kutusu ve insan görevleri
 
 Bazı adımlar bir insana ihtiyaç duyar: [ai komutunun](ai.html#the-ai-command) okuduğu bir faturayı kontrol etmek, limitin üzerindeki bir siparişi onaylamak, hiçbir sistemde olmayan bir değeri doldurmak. Bir görev bunu `humantask` komutuyla ister: web uygulamasının **Inbox** sayfasında bir form belirir, istenirse bir dosyanın (fatura PDF'i, taranmış bir resim) yanında. Kişi değerleri kontrol eder veya düzeltir ve **Approve** ya da **Reject** gibi bir düğmeye basar; görev, girilen değerlerle ve basılan düğmeyle devam eder.
 

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botream Tutorials — learn RPA step by step</title>
+<meta name="description" content="Free video tutorials for Botream, the open-source RPA platform: installation, the task editor, web, desktop and SAP automation, schedules, queues, AI and every command.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../assets/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tutorials.css?v=78b96861">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a href="../" class="nav-logo" aria-label="Botream"><img src="../assets/logo.png" alt="Botream"></a>
+    <nav class="nav-links" id="nav-links">
+      <a href="../#how" data-t="nav.how">How it works</a>
+      <a href="../#features" data-t="nav.features">Features</a>
+      <a href="../#download" data-t="nav.download">Download</a>
+      <a href="./" aria-current="page" data-t="nav.tutorials">Tutorials</a>
+      <a href="../docs/" data-t="nav.docs" data-docs-link>Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="https://github.com/osmanadak/botream" class="nav-github" target="_blank" rel="noopener">GitHub</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="tr">TR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <button type="button" class="nav-toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <h1 data-t="title">Learn Botream step by step</h1>
+      <p data-t="lead">Follow the lessons in order, or open the one you need. Your progress is saved in this browser.</p>
+    </div>
+    <div class="overall">
+      <div class="overall-text"><strong id="overall-count"></strong><span id="overall-left"></span></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="overall-count"><i id="overall-bar"></i></div>
+      <button type="button" class="btn btn-primary" id="continue"></button>
+    </div>
+  </section>
+
+  <noscript><p>The tutorials need JavaScript.</p></noscript>
+
+  <div class="course">
+    <div class="stage">
+      <div class="player">
+        <video id="video" controls playsinline preload="metadata" controlslist="nodownload"></video>
+        <div class="resume" id="resume" hidden>
+          <button type="button" class="btn btn-primary" id="resume-go"></button>
+          <button type="button" class="btn btn-light" id="resume-restart" data-t="restart">Start from the beginning</button>
+        </div>
+        <div class="upnext" id="upnext" role="dialog" aria-labelledby="upnext-title" hidden>
+          <span id="upnext-label"></span>
+          <strong id="upnext-title"></strong>
+          <div>
+            <button type="button" class="btn btn-primary" id="upnext-go" data-t="playNext">Play next lesson</button>
+            <button type="button" class="btn btn-light" id="upnext-cancel" data-t="stay">Stay here</button>
+          </div>
+        </div>
+        <p class="failed" id="failed" role="alert" data-t="failed" hidden>This video could not be loaded. Check your connection and try again.</p>
+      </div>
+
+      <div class="lesson-tools">
+        <button type="button" class="btn btn-ghost" id="previous"></button>
+        <button type="button" class="btn btn-ghost" id="next"></button>
+        <span class="grow"></span>
+        <label class="option"><input type="checkbox" id="autoplay"> <span data-t="autoplay">Play the next lesson automatically</span></label>
+        <label class="option"><span data-t="speed">Speed</span>
+          <select id="speed"><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+        </label>
+      </div>
+
+      <article class="lesson">
+        <p class="lesson-place" id="lesson-place"></p>
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-about"></p>
+        <div class="lesson-links">
+          <button type="button" class="btn btn-ghost" id="mark"></button>
+          <a class="btn btn-ghost" id="lesson-docs" data-t="read">Read this in the documentation</a>
+        </div>
+        <h3 data-t="chapters">Chapters</h3>
+        <ol class="chapters" id="chapters"></ol>
+      </article>
+    </div>
+
+    <aside class="lessons" aria-label="Lessons">
+      <div class="lessons-scroll" id="lessons"></div>
+      <button type="button" class="reset" id="reset" data-t="reset">Reset my progress</button>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© <span id="year">2026</span> Botream</span>
+    <a href="mailto:info@botream.com">info@botream.com</a>
+    <a href="../privacy" data-t="privacy">Privacy policy</a>
+    <a href="https://github.com/osmanadak/botream" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+<script src="lessons.js?v=503749f9"></script>
+<script src="tutorials.js?v=41393734"></script>
+</body>
+</html>

@@ -59,16 +59,16 @@ The task opens a web page, reads its heading, writes it to the log and shows it 
 ### Open the browser
 
 1. In **COMMANDS**, search for `browser` and click **Browser** (or drag it into the task).
-2. In **PROPERTIES**, set **Action** to `open`, **URL** to `https://example.com` and **Output** to `page`.
+2. In **PROPERTIES**, set **Action** to `open`, **URL** to `https://www.iana.org/help/example-domains` and **Output** to `page`.
 
 The **Output** variable `page` is how later commands refer to this browser.
 
 ### Read the heading with Capture
 
-1. Open `https://example.com` in a Chrome tab on your computer. Capture picks the element in your own browser, not in the one the task opens.
+1. Open `https://www.iana.org/help/example-domains` in a Chrome tab on your computer. Capture picks the element in your own browser, not in the one the task opens.
 2. Add a **Capture** command. Set **Action** to `gettext`, **Browser** to `$page$` and **Output** to `heading`.
 3. Click **Capture** next to **Selector**. The dialog says **Switch to Chrome and click the element**.
-4. Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading **Example Domain**. The click does not reach the page, and **Esc** asks whether to cancel the capture.
+4. Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading **Example Domains**. The click does not reach the page, and **Esc** asks whether to cancel the capture.
 5. Back in the editor, if several ways to find the element were found, pick one (the first is marked **Recommended**) and click **Use selected**.
 
 **Selector** is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer; the agent you last captured with in this browser (or your own workstation) is already selected.
@@ -87,7 +87,7 @@ Type `$` in a field, or use its variable button, to insert a variable.
 Switch the centre panel to **Code** to see the task in the task language. You can also type or paste it there instead of building it block by block:
 
 ```botream
-browser --action:open --url:"https://example.com" --output:page
+browser --action:open --url:"https://www.iana.org/help/example-domains" --output:page
 capture --browser:$page$ --action:gettext --dompath:"//h1" --output:heading
 log --message:"The heading is: $heading$"
 messagebox --title:"Quick start" --message:"The page heading is: $heading$"
@@ -108,7 +108,7 @@ Saving writes your local copy only; it does not create a version. While a requir
 
 While the task runs, the page shows **Running Quick start** with the agent's name and the elapsed time. On the agent computer:
 
-- a browser opens `https://example.com`,
+- a browser opens `https://www.iana.org/help/example-domains`,
 - a small progress panel shows the current command,
 - the message box appears. **The run waits until you click OK**, so switch to it and confirm.
 

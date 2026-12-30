@@ -147,7 +147,7 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
     "retry --times:10 --interval:30 --until:\"$status$ = Ready\"\n    restapi --action:get --url:\"https://api.example.com/jobs/$jobId$\" --output:job\n    set --name:status --value:$job.Json.status$\nendretry",
   ],
   "run": [
-    "run --program:\"C:\\tools\\converter.exe\" --arguments:\"--input file.csv --output file.xlsx\" --workingdir:\"C:\\tools\" --waitforexit:true --timeout:120 --output:exitCode\nrun --program:\"cmd\" --arguments:\"/c dir C:\\\" --output:cmdOutput\nrun --program:\"powershell\" --arguments:\"-Command Get-Process\" --output:psOutput",
+    "run --program:\"C:\\tools\\converter.exe\" --arguments:\"--input file.csv --output file.xlsx\" --workingdir:\"C:\\tools\" --waitforexit:true --timeout:120 --output:exitCode\nrun --program:\"cmd\" --arguments:\"/c dir C:\\\" --captureoutput:true --output:cmdOutput\nrun --program:\"powershell\" --arguments:\"-Command Get-Process\" --captureoutput:true --output:psOutput",
   ],
   "runtask": [
     "runtask --name:\"ProcessOrder\" --orderId:$currentOrder$ --customerName:$name$ --resultTo:taskResult --totalAmountTo:amount",

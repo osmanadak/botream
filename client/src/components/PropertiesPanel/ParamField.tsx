@@ -81,10 +81,11 @@ const LABELS: Record<string, string> = {
   properties: 'Object properties',
 };
 
-/** Labels of params whose meaning depends on the command (retry --interval is seconds, sendkeys --interval milliseconds). */
+/** Labels of params whose meaning depends on the command (retry --interval is seconds, sendkeys --interval milliseconds; humantask --timeout is minutes). */
 const COMMAND_LABELS: Record<string, Record<string, string>> = {
   sendkeys: { interval: 'Interval between keys (ms)' },
   retry: { interval: 'Interval between attempts (s)' },
+  humantask: { timeout: 'Timeout (min)' },
   datatable: { with: 'Join with', on: 'Match columns', return: 'Return column', aggregates: 'Calculations per group', function: 'Calculation', default: 'If not found' },
   excel: { engine: 'Engine', visible: 'Show Excel', macro: 'Macro', scope: 'Export' },
 };

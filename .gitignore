@@ -58,6 +58,8 @@ test-results/
 website/api-config.php
 # Installers copied for the website's Download section (pnpm site:downloads); uploaded, not committed
 website/downloads/*.msi
+# Tutorial videos and their pictures (pnpm site:tutorials); uploaded, not committed
+website/tutorials/media/
 # The live download counter of the website
 website/download-counts.txt
 

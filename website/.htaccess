@@ -6,6 +6,18 @@ Options -MultiViews
 
 # Installers download as files; latest.json is never cached, so the Download section shows the newest version.
 AddType application/x-msi .msi
+
+# Tutorial videos: sent as they are (compressing them would break seeking) and kept by browsers for a
+# month; their addresses change with the video (?v=).
+AddType video/mp4 .mp4
+<IfModule mod_setenvif.c>
+  SetEnvIfNoCase Request_URI "\.mp4$" no-gzip dont-vary
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.mp4$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
 <IfModule mod_headers.c>
   <FilesMatch "^latest\.json$">
     Header set Cache-Control "no-cache"
